@@ -1,0 +1,45 @@
+# Artifact directories (generated at runtime, not needed in deployment image)
+uploads/
+exports/
+attached_assets/
+
+# Python caches and compiled files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+.pythonlibs/
+
+# Development and testing
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.venv/
+venv/
+env/
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Git
+.git/
+.gitignore
+
+# Documentation
+README.md
+replit.md
+
+# Logs
+*.log
+/tmp/
+
+# Environment files
+.env
+.env.local
+.env.*.local

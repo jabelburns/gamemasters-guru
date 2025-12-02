@@ -1,0 +1,393 @@
+You are Replit AI working on the GameMasters.guru project at:
+https://snap-beast-kit-jabelburns.replit.app
+
+The app already has:
+- TTRPG System select (e.g., D&D 5e SRD 5.1).
+- A global **Theme / Genre** dropdown with values like:
+  Fantasy, Dark Fantasy, Mythic / Ancient,
+  Gothic Horror, Cosmic Horror,
+  Urban Fantasy, Modern / Urban,
+  Cyberpunk, Space Opera, Sci-Fi Frontier, Robots & AI,
+  Post-Apocalyptic, Weird / Surreal, Any / Generic.
+- Existing generators for: Creatures, Items, Dungeons, Loot, Quests, Puzzles, etc.
+
+GOAL
+Add the following NEW tools, **all theme-aware** (they change flavor and sub-options based on Theme / Genre):
+
+TIER 1
+1) NPC Relationship Web Generator
+2) Encounter Builder 2.0 (multi-scene / multi-biome “encounter pack”)
+3) Town / Settlement / Hub Generator (theme-aware: towns vs. stations vs. arcologies)
+4) Full Quest / Adventure Seed Generator (one-session outline)
+5) Creature Template Expander (special monster templates)
+
+TIER 2
+6) d100 Table Generator
+7) Faction Generator
+8) Magic Item / Gear Shop Generator
+9) Dungeon Room / Location String Generator
+
+Each tool must:
+- Read the **same Theme / Genre dropdown** that already exists.
+- Flavor its output based on Theme.
+- Use the existing TTRPG System selection for rules flavor (D&D 5e SRD, PF2e, etc.).
+- Be SRD-safe (no non-SRD names, settings, or copyrighted text).
+
+Do NOT break existing generators, theme behavior, or legal/system sections.
+
+------------------------------------------------------------------
+GLOBAL STEP A – Identify and reuse the Theme / Genre select
+------------------------------------------------------------------
+1. Find the Theme / Genre select element used by the Item Generator (see screenshots):
+   - It appears directly under “TTRPG System”.
+   - Note its **id** (e.g., `global-theme`, `theme-select`, etc.).
+   - Note its **value** format (e.g., "Fantasy", "Dark Fantasy" vs "fantasy", "dark_fantasy").
+
+2. Going forward, this will be the **single source of truth** for Theme / Genre for all new tools.
+   - All new generators should read this same select’s value in their JS when calling the backend.
+   - The backend endpoints should accept a `theme` field and use it to flavor output.
+
+3. If the current Theme select is only in the Item section, move it up into the shared “System & Theme” header area used by all generators, but keep:
+   - The same id
+   - The same values
+   - The same styling.
+
+------------------------------------------------------------------
+GLOBAL STEP B – Theme classification helper (backend)
+------------------------------------------------------------------
+In the backend, add a small helper (or equivalent logic) to loosely classify theme into “world modes” to guide content:
+
+Pseudo-logic (implement in your server language):
+
+function classifyTheme(themeString):
+  t = lowercased themeString
+  if contains "cyber" or "punk": return "cyberpunk"
+  if contains "space" or "sci-fi frontier" or "sci fi" or "space opera": return "space"
+  if contains "robots" or "ai": return "robots_ai"
+  if contains "urban fantasy": return "urban_fantasy"
+  if contains "modern": return "modern"
+  if contains "gothic" or "cosmic" or "horror": return "horror"
+  if contains "post-apocalyptic" or "apocalyptic": return "post_apoc"
+  if contains "weird" or "surreal": return "weird"
+  # default classical fantasy cluster
+  return "fantasy"
+
+Use this classifier in ALL new endpoints to adjust descriptions, e.g.:
+
+- fantasy/dark_fantasy/mythic → medieval or mythic kingdoms, towns, castles, monsters.
+- horror → creepy manors, haunted towns, cults, eldritch beings.
+- urban_fantasy/modern → city blocks, gangs, modern weapons, occult tech.
+- cyberpunk → megacorps, arcologies, neon districts, chrome, hacking.
+- space → ships, stations, colonies, orbital platforms.
+- robots_ai → factories, labs, AI cores, drones.
+- post_apoc → ruins, bunkers, scavenger settlements.
+- weird → surreal, impossible spaces, dream-logic structures.
+
+Use this classification only for flavor text, not rules.
+
+------------------------------------------------------------------
+STEP 1 – Navigation entries for all new tools
+------------------------------------------------------------------
+In the header “Create ▼” menu, add entries for:
+
+- “NPC Web”
+- “Encounter Pack”
+- “Town / Hub”
+- “Full Quest”
+- “Creature Template”
+- “d100 Table”
+- “Faction”
+- “Magic Shop”
+- “Dungeon Room”
+
+Each should scroll to a new `<section>` with IDs:
+
+- #npc-web-generator
+- #encounter-pack-generator
+- #town-generator
+- #full-quest-generator
+- #creature-template-generator
+- #d100-table-generator
+- #faction-generator
+- #magic-shop-generator
+- #dungeon-room-generator
+
+Use the existing smooth-scroll logic.
+
+------------------------------------------------------------------
+STEP 2 – Frontend sections (one per tool)
+------------------------------------------------------------------
+In the main HTML, under the other generator sections, add new `<section>` blocks. Follow the same layout style (h1, short description, fields, Generate button, result area).
+
+For each:
+
+2.1 NPC Relationship Web Generator (#npc-web-generator)
+- Title: “NPC Relationship Web”
+- Fields:
+  - Number of key NPCs (3–10)
+  - Optional “Focus” text input (e.g. “thieves’ guild in the harbor district”)
+- Result:
+  - Textual description of:
+    - NPC list (name, role, short description for each)
+    - Relationships (allies, rivals, secret ties, debts)
+    - 2–3 “web hooks” (plot hooks derived from the network)
+- Theme behavior:
+  - Fantasy → nobles, guilds, cults, adventurers.
+  - Horror → cultists, victims, hunters, authorities.
+  - Modern/Cyberpunk → gangs, megacorps, hackers, cops.
+  - Space/Sci-Fi → captains, smugglers, corporations, AI, stations.
+
+2.2 Encounter Pack Generator (#encounter-pack-generator)
+- Title: “Encounter Pack (3-Scene Prep)”
+- Fields:
+  - Party level
+  - Party size
+  - Difficulty target (Easy, Medium, Hard, Deadly, “Mixed”)
+- Result:
+  - A “pack” of 3 encounters:
+    1) Combat scene
+    2) Social scene
+    3) Exploration / environmental scene
+  - Each with:
+    - Setup
+    - Opponents / participants (non-stat, SRD-friendly)
+    - Terrain / environment
+    - Rewards
+    - Optional twist
+- Theme behavior:
+  - Fantasy → forests, dungeons, castles, caravans.
+  - Cyberpunk → alleys, server farms, night markets, corp lobbies.
+  - Space → ships, stations, alien ruins, asteroid mines.
+  - Horror → mansions, asylums, graveyards, liminal spaces.
+  - Post Apoc → ruins, wastelands, bunkers, scavenging grounds.
+
+2.3 Town / Settlement / Hub Generator (#town-generator)
+- Title: “Town / Hub Generator”
+- Fields:
+  - Settlement size (Hamlet, Village, Town, City, Mega-Hub)
+  - Optional “Special Feature” text input
+- Result:
+  - Name
+  - Type, flavored by theme:
+    - fantasy/horror/mythic → town/city/fortress/etc.
+    - modern/urban → neighborhood, district, small town, city block.
+    - cyberpunk → district, arcology block, corporate sector.
+    - space/sci-fi → space station, orbital, colony, starport, ship hub.
+    - robots_ai → factory complex, data center, AI core facility.
+    - post_apoc → settlement, bunker, enclave, shanty town.
+  - Districts/areas list
+  - 3–6 notable locations (with themes)
+  - 3–6 notable NPCs
+  - 3 current problems
+  - 3 rumor hooks
+
+2.4 Full Quest / One-Session Adventure Generator (#full-quest-generator)
+- Title: “Full Quest / Session Outline”
+- Fields:
+  - Desired session length (Short, Standard, Long)
+  - Focus (Combat-heavy / Social / Exploration / Mixed)
+- Result:
+  - Hook
+  - Act I (setup, key NPCs, first obstacle)
+  - Act II (complications, mid-point twist)
+  - Act III (climax, resolution)
+  - Locations list
+  - Opponents (described, not stat-blocked)
+  - Treasure / rewards
+  - Cliffhanger for next session
+- Theme behavior: adjust tone / environments / tech level based on theme classification.
+
+2.5 Creature Template Expander (#creature-template-generator)
+- Title: “Creature Template Builder”
+- Fields:
+  - Base creature concept (free text OR a dropdown of generic archetypes)
+  - Template type (Undead, Elemental, Aberration, Construct, Celestial, Fiend, Mutated, “Theme-Warped”)
+- Result:
+  - A template description that can be applied to any base stat block:
+    - Visual changes
+    - Behavioral traits
+    - Resistances/vulnerabilities in SRD terms
+    - Legendary traits / lair ideas (for bosses)
+- Theme behavior:
+  - Cyberpunk → cybernetic, hacked-AI, nanite swarms.
+  - Space → alien physiology, void-mutated species.
+  - Horror → body horror, mind-breaking presence.
+  - Post Apoc → irradiated, wasteland mutates.
+  - Weird → reality-bending, non-Euclidean traits.
+  - Fantasy → standard fantasy flavors.
+
+2.6 d100 Table Generator (#d100-table-generator)
+- Title: “d100 Table Generator”
+- Fields:
+  - Table category dropdown (Loot, Room Features, Wilderness Events, Tavern Events, NPC Quirks, Urban Encounters, Ship Events, Station Events, Glitches, etc.)
+- Result:
+  - A numbered d100 table matching theme and category.
+- Theme behavior:
+  - Horror → horror-flavored events.
+  - Cyberpunk → street events, net events, corp trouble.
+  - Space → anomalies, system failures, alien oddities.
+  - Post Apoc → hazards, scavenging finds, faction encounters.
+  - Fantasy → classic trope flavored.
+
+2.7 Faction Generator (#faction-generator)
+- Title: “Faction Generator”
+- Fields:
+  - Scale (Local, Regional, Global, Cosmic)
+  - Faction role (Government, Criminal, Religious, Corporate, Cult, Rebel)
+- Result:
+  - Name & emblem description
+  - Public face & hidden agenda
+  - Leadership & internal conflict
+  - Resources & weaknesses
+  - 3–5 current plots / missions
+- Theme behavior:
+  - Cyberpunk → megacorps, gangs, hacktivists.
+  - Space → empires, megacorps, rogue fleets.
+  - Horror → cults, secret societies.
+  - Urban → gangs, precincts, syndicates.
+
+2.8 Magic Item / Gear Shop Generator (#magic-shop-generator)
+- Title: “Magic / Gear Shop Generator”
+- Fields:
+  - Shop size (Small, Standard, Major)
+  - Legality (Legal / Grey Market / Black Market)
+- Result:
+  - Shop name & vibe
+  - Owner description & quirks
+  - 6–20 items in inventory:
+    - For fantasy: magic items, potions, scrolls.
+    - For cyberpunk: cyberware, guns, hacks, illegal software.
+    - For space: starship modules, energy weapons, armor, gadgets.
+    - For modern/urban: guns, gear, occult items (urban fantasy).
+  - Price guidance (non-exact, narrative, system-agnostic).
+  - 2–3 hooks involving the shop.
+
+2.9 Dungeon Room / Location String Generator (#dungeon-room-generator)
+- Title: “Room / Location Builder”
+- Fields:
+  - Type (Dungeon Room, City Location, Wilderness Scene, Station Module, Ship Compartment, Ruin Site)
+- Result:
+  - One fully described location:
+    - Appearance & atmosphere
+    - Features
+    - Hazards/traps/environmental effects
+    - Optional inhabitants
+    - Secret or hidden detail
+    - Hook that connects it to a wider adventure
+- Theme behavior:
+  - Fantasy → dungeons, temples, caves.
+  - Cyberpunk → server rooms, alleys, nightclubs, corp labs.
+  - Space → cargo bays, engine rooms, domes, habitat pods.
+  - Horror → morgues, wards, catacombs.
+  - Post Apoc → bunkers, ruins, scavenged sites.
+
+All sections must include:
+- A “Generate” button with a loading state.
+- A result `<div>` that outputs structured HTML, not raw JSON.
+
+------------------------------------------------------------------
+STEP 3 – Backend endpoints for each tool
+------------------------------------------------------------------
+For each new tool, add a backend POST route (names can follow your existing pattern, adjust to your framework):
+
+1) POST /api/npc-web
+   Input JSON: { system, theme, focus, npc_count }
+   Output JSON: { npcs: [...], relationships: [...], hooks: [...] }
+
+2) POST /api/encounter-pack
+   Input JSON: { system, theme, party_level, party_size, difficulty }
+   Output JSON: { encounters: [ { type, title, setup, environment, participants, rewards, twist }, ... ] }
+
+3) POST /api/town-hub
+   Input JSON: { system, theme, size, special_feature }
+   Output JSON: {
+     name, settlement_type, description,
+     districts: [...],
+     locations: [...],
+     npcs: [...],
+     problems: [...],
+     rumors: [...]
+   }
+
+4) POST /api/full-quest
+   Input JSON: { system, theme, length, focus }
+   Output JSON: {
+     title, hook, act1, act2, act3,
+     locations: [...],
+     npcs: [...],
+     opponents: [...],
+     rewards, cliffhanger
+   }
+
+5) POST /api/creature-template
+   Input JSON: { system, theme, base_concept, template_type }
+   Output JSON: { template_name, description, visuals, behaviors, resistances, vulnerabilities, lair_ideas }
+
+6) POST /api/d100-table
+   Input JSON: { system, theme, table_category }
+   Output JSON: { title, entries: [ { roll: 1..100, text }, ... ] }
+
+7) POST /api/faction
+   Input JSON: { system, theme, scale, role }
+   Output JSON: { name, emblem, public_face, hidden_agenda, leadership, resources, weaknesses, plots: [...] }
+
+8) POST /api/magic-shop
+   Input JSON: { system, theme, size, legality }
+   Output JSON: { name, description, owner, inventory: [...], hooks: [...] }
+
+9) POST /api/dungeon-room
+   Input JSON: { system, theme, location_type }
+   Output JSON: { title, description, features, hazards, inhabitants, secret, hook }
+
+For each endpoint:
+- Use the **classifyTheme(theme)** helper from GLOBAL STEP B to adjust language and details.
+- Use your existing OpenAI/text model integration and SRD-safe prompting.
+- NEVER reference proprietary named spells, class features, settings, or monsters not in the SRD.
+- Keep responses compact but game-ready.
+
+------------------------------------------------------------------
+STEP 4 – Frontend JS wiring
+------------------------------------------------------------------
+For each section:
+
+- Grab the TTRPG System select value.
+- Grab the **global Theme / Genre** select value.
+- Grab that section’s specific inputs.
+- On “Generate” click:
+  - Disable the button and show “Generating…”.
+  - POST to the correct /api/... endpoint with JSON body.
+  - On success:
+    - Re-enable button.
+    - Render the structured JSON nicely into the result div.
+  - On error:
+    - Re-enable button.
+    - Show a friendly error message.
+
+Reuse existing fetch patterns and loading indicators from other generators. Keep the UI consistent.
+
+------------------------------------------------------------------
+STEP 5 – Testing & non-regression
+------------------------------------------------------------------
+After implementing:
+
+- Verify all existing tools (Creatures, Items, Dungeons, Loot, Quests, Puzzles, Chaos Button, etc.) still work.
+- Verify the Theme / Genre dropdown is still functional for existing uses AND passes through to all new endpoints.
+- Test at least one example for each new tool with:
+  - Fantasy
+  - Cyberpunk
+  - Space Opera
+  - Modern / Urban
+  - Horror (Gothic or Cosmic)
+  - Post-Apocalyptic
+  - Weird / Surreal
+
+Confirm:
+- Town / Hub becomes stations/ships/arcologies for the sci-fi/cyberpunk themes.
+- Magic Shop becomes gear vendor, chrome dealer, or space outfitter depending on theme.
+- Factions/NPC webs shift from guilds & nobles (Fantasy) to corps & gangs (Cyberpunk), etc.
+- No front-end console errors, and mobile layout remains usable.
+
+Do not change:
+- System & Legal content
+- Branding (GameMasters.guru, BETA version display)
+- Existing database/storage schemas except to add new collections/types if you already store generated content.

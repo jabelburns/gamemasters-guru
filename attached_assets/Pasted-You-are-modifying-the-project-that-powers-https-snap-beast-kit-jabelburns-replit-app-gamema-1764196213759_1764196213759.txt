@@ -1,0 +1,746 @@
+You are modifying the project that powers:
+- https://snap-beast-kit-jabelburns.replit.app
+- gamemasters.guru (same underlying codebase / generators)
+
+OVERALL GOAL
+1) Add a unified THEME system (Fantasy, Dark Fantasy, Cyberpunk, etc.).
+2) Integrate Theme dropdown into ALL generators (creatures, NPCs, items, quests, etc.).
+3) Make generation logic theme-aware (names, descriptions).
+4) Make TAGS theme-aware: when a theme is chosen, suggest relevant tags automatically.
+5) Keep everything legally safe and generic (no branded IP, no copyrighted terms).
+
+ASSUMPTION
+A legally safe TAG system already exists with:
+- TagDefinition, TagCategory
+- TAG_CATALOG in src/data/tagCatalog.ts
+- Entities have tags?: string[]
+
+If TAG_CATALOG does not exist yet, you must first create it using the earlier spec (generic tags like armored, undead, stealthy, etc.).
+
+==================================================
+1. ADD THE THEME CONFIG
+==================================================
+
+Create or update: src/config/themes.ts
+
+Replace or insert this content:
+
+export type ThemeId =
+  | 'any'
+  | 'fantasy'
+  | 'dark-fantasy'
+  | 'urban-fantasy'
+  | 'mythic-ancient'
+  | 'horror-gothic'
+  | 'horror-cosmic'
+  | 'cyberpunk'
+  | 'scifi-space-opera'
+  | 'scifi-frontier'
+  | 'scifi-robots-ai'
+  | 'post-apoc'
+  | 'modern-urban'
+  | 'weird-surreal';
+
+export interface ThemeDefinition {
+  id: ThemeId;
+  label: string;
+  description: string;
+}
+
+export const THEMES: ThemeDefinition[] = [
+  {
+    id: 'any',
+    label: 'Any / Generic',
+    description: 'Broad, flexible flavor that fits into most settings.'
+  },
+  {
+    id: 'fantasy',
+    label: 'Fantasy',
+    description: 'Classic swords, sorcery, monsters, dungeons, and wild lands.'
+  },
+  {
+    id: 'dark-fantasy',
+    label: 'Dark Fantasy',
+    description: 'Curses, bleak realms, grim magic, and dangerous bargains.'
+  },
+  {
+    id: 'urban-fantasy',
+    label: 'Urban Fantasy',
+    description: 'Magic, monsters, and secret societies in modern cities.'
+  },
+  {
+    id: 'mythic-ancient',
+    label: 'Mythic / Ancient',
+    description: 'Heroic legends, old gods, sacred beasts, and ancient empires.'
+  },
+  {
+    id: 'horror-gothic',
+    label: 'Gothic Horror',
+    description: 'Haunted places, cults, cursed bloodlines, and creeping dread.'
+  },
+  {
+    id: 'horror-cosmic',
+    label: 'Cosmic Horror',
+    description: 'Unknowable entities, warped reality, and mind-shattering truths.'
+  },
+  {
+    id: 'cyberpunk',
+    label: 'Cyberpunk',
+    description: 'Neon sprawl, megacorps, hackers, chrome, and street-level survival.'
+  },
+  {
+    id: 'scifi-space-opera',
+    label: 'Sci-Fi: Space Opera',
+    description: 'Starships, empires, alien worlds, and high-adventure in space.'
+  },
+  {
+    id: 'scifi-frontier',
+    label: 'Sci-Fi: Frontier',
+    description: 'Lonely outposts, derelicts, strange worlds, and exploration.'
+  },
+  {
+    id: 'scifi-robots-ai',
+    label: 'Sci-Fi: Robots & AI',
+    description: 'Androids, mechs, synthetic minds, and machine uprisings.'
+  },
+  {
+    id: 'post-apoc',
+    label: 'Post-Apocalyptic',
+    description: 'Ruined worlds, scarce resources, scavengers, and mutated threats.'
+  },
+  {
+    id: 'modern-urban',
+    label: 'Modern / Urban',
+    description: 'Present-day cities, streets, and everyday or slightly uncanny life.'
+  },
+  {
+    id: 'weird-surreal',
+    label: 'Weird / Surreal',
+    description: 'Dreamlike, uncanny, or reality-bending places and creatures.'
+  }
+];
+
+export const DEFAULT_THEME_ID: ThemeId = 'fantasy';
+
+==================================================
+2. EXTEND ENTITY TYPES WITH themeId
+==================================================
+
+Locate your shared base entity type(s), e.g. src/types/entities.ts (adjust path as needed).
+
+Import ThemeId and GameSystemId:
+
+import type { ThemeId } from '../config/themes';
+import type { GameSystemId } from '../config/gameSystems';
+
+Ensure BaseEntity (or equivalent) includes themeId and tags:
+
+export interface BaseEntity {
+  id?: string;
+  name: string;
+  systemId: GameSystemId;
+  themeId: ThemeId;   // NEW
+  tags?: string[];    // already used by your tag system
+  // other shared fields...
+}
+
+For each specific entity type (Creature, NPC, Item, Quest, etc.), inherit from BaseEntity or include themeId: ThemeId.
+
+Where entities are initialized or defaulted, if themeId is missing, set themeId = DEFAULT_THEME_ID.
+
+==================================================
+3. THEME SELECTOR COMPONENT
+==================================================
+
+Create: src/components/ThemeSelector.tsx
+
+import React from 'react';
+import { THEMES, ThemeId } from '../config/themes';
+
+interface ThemeSelectorProps {
+  value: ThemeId;
+  onChange: (id: ThemeId) => void;
+  label?: string;
+  helperText?: string;
+}
+
+export const ThemeSelector: React.FC<ThemeSelectorProps> = ({
+  value,
+  onChange,
+  label = 'Theme',
+  helperText = 'Choose the genre or setting flavor.'
+}) => {
+  return (
+    <div className="field theme-selector">
+      <label>
+        {label}
+        <select
+          value={value}
+          onChange={(e) => onChange(e.target.value as ThemeId)}
+        >
+          {THEMES.map((theme) => (
+            <option key={theme.id} value={theme.id}>
+              {theme.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      {helperText && <div className="helper-text">{helperText}</div>}
+    </div>
+  );
+};
+
+Match classes/styles to the rest of your UI.
+
+==================================================
+4. INTEGRATE THEME SELECTOR INTO ALL GENERATORS
+==================================================
+
+Identify ALL generators:
+- Creature / Monster generator
+- NPC generator
+- Item / Loot generator
+- Quest / Hook generator
+- Any other content generators
+
+For each generator component:
+- Add theme state alongside system state.
+- Ensure themeId is stored on the entity.
+
+Example (React-style pseudocode):
+
+const [systemId, setSystemId] = useState<GameSystemId>(DEFAULT_GAME_SYSTEM_ID);
+const [themeId, setThemeId] = useState<ThemeId>(DEFAULT_THEME_ID);
+const [tags, setTags] = useState<string[]>(initialTags ?? []); // already used for tag system
+
+// Later, when building entity:
+const entity: BaseEntity = {
+  ...existingFields,
+  name,
+  systemId,
+  themeId,
+  tags
+};
+
+<SystemSelector
+  value={systemId}
+  onChange={setSystemId}
+/>
+
+<ThemeSelector
+  value={themeId}
+  onChange={setThemeId}
+  label="Theme"
+  helperText="Choose the genre mood for this generation."
+/>
+
+// TagSelector already exists; keep using it
+<TagSelector
+  selectedTagIds={tags}
+  onChange={setTags}
+  label="Tags (optional)"
+  helperText="Descriptive traits that help you run this at the table."
+/>
+
+==================================================
+5. THEME FLAVOR TABLES (NAMES, TRAITS, ENVIRONMENTS)
+==================================================
+
+Create: src/data/themeFlavors.ts
+
+import type { ThemeId } from '../config/themes';
+
+export interface ThemeFlavorPack {
+  id: ThemeId;
+  namePrefixes: string[];
+  nameRoots: string[];
+  nameSuffixes: string[];
+  creatureTypes: string[];
+  environments: string[];
+  behavioralAdjectives: string[];
+  physicalAdjectives: string[];
+}
+
+export const THEME_FLAVORS: ThemeFlavorPack[] = [
+  {
+    id: 'fantasy',
+    namePrefixes: ['Ael', 'Thorn', 'Grim', 'Kor', 'Luna', 'Thra', 'Wyrm', 'Eld'],
+    nameRoots: ['fang', 'stone', 'shadow', 'briar', 'ember', 'gale', 'thorn', 'scale'],
+    nameSuffixes: ['spawn', 'kin', 'beast', 'fiend', 'walker', 'warden', 'stalker'],
+    creatureTypes: ['wyrm', 'brigand', 'spirit', 'goblin', 'ogre', 'guardian', 'wraith'],
+    environments: ['ancient forest', 'forgotten ruin', 'mountain pass', 'hidden glade'],
+    behavioralAdjectives: ['cunning', 'brooding', 'territorial', 'vengeful', 'secretive'],
+    physicalAdjectives: ['scaled', 'horned', 'twisted', 'glowing-eyed', 'shadow-cloaked']
+  },
+  {
+    id: 'dark-fantasy',
+    namePrefixes: ['Grim', 'Black', 'Blood', 'Dusk', 'Ash', 'Mor', 'Hex'],
+    nameRoots: ['grave', 'rot', 'thorn', 'void', 'plague', 'blight', 'bone'],
+    nameSuffixes: ['reaper', 'haunt', 'wretch', 'devourer', 'abomination'],
+    creatureTypes: ['cultist', 'harrower', 'ghoul', 'devotee', 'witch-thing'],
+    environments: ['cursed village', 'blighted field', 'crumbling crypt', 'ashen woods'],
+    behavioralAdjectives: ['fanatical', 'relentless', 'whispering', 'tormented', 'scheming'],
+    physicalAdjectives: ['gaunt', 'bloodstained', 'scarred', 'ashen', 'ooze-slick']
+  },
+  {
+    id: 'urban-fantasy',
+    namePrefixes: ['Night', 'Shadow', 'Razor', 'Silver', 'Hex', 'Echo'],
+    nameRoots: ['alley', 'shade', 'ember', 'wire', 'glass', 'pulse'],
+    nameSuffixes: ['runner', 'broker', 'hound', 'watcher', 'lurker'],
+    creatureTypes: ['street mage', 'fixer', 'hunter', 'bouncer', 'agent'],
+    environments: ['back alley', 'rooftop', 'underground club', 'abandoned warehouse'],
+    behavioralAdjectives: ['opportunistic', 'smooth-talking', 'territorial', 'paranoid'],
+    physicalAdjectives: ['tattooed', 'hooded', 'shadow-wreathed', 'pierced', 'masked']
+  },
+  {
+    id: 'mythic-ancient',
+    namePrefixes: ['Astra', 'Leo', 'Thera', 'Aegis', 'Orion', 'Nyx'],
+    nameRoots: ['lion', 'serpent', 'phoenix', 'titan', 'oracle', 'colossus'],
+    nameSuffixes: ['guard', 'eater', 'favored', 'avatar', 'herald'],
+    creatureTypes: ['champion', 'oracle', 'sacred beast', 'guardian spirit'],
+    environments: ['sun-baked temple', 'sacred grove', 'storm-lashed cliff', 'ancient colonnade'],
+    behavioralAdjectives: ['proud', 'wrathful', 'stately', 'solemn', 'judging'],
+    physicalAdjectives: ['radiant', 'bronze-clad', 'stone-eyed', 'winged', 'crowned']
+  },
+  {
+    id: 'horror-gothic',
+    namePrefixes: ['Noct', 'Raven', 'Mor', 'Grave', 'Teneb'],
+    nameRoots: ['veil', 'crypt', 'candle', 'mirror', 'grave', 'shroud'],
+    nameSuffixes: ['keeper', 'wailer', 'haunter', 'bride', 'attendant'],
+    creatureTypes: ['specter', 'noble revenant', 'cult acolyte', 'caretaker'],
+    environments: ['moldering manor', 'fog-shrouded graveyard', 'candlelit chapel', 'crypt tunnels'],
+    behavioralAdjectives: ['brooding', 'obsessive', 'mourning', 'stalking', 'pliant'],
+    physicalAdjectives: ['pale', 'veiled', 'bloodless', 'tatter-cloaked', 'sunken-eyed']
+  },
+  {
+    id: 'horror-cosmic',
+    namePrefixes: ['Az', 'Xal', 'Vor', 'Ny', 'Ith', 'Ul'],
+    nameRoots: ['twist', 'void', 'mind', 'rift', 'hunger', 'signal'],
+    nameSuffixes: ['spawn', 'fragment', 'echo', 'emanation', 'incursion'],
+    creatureTypes: ['emanation', 'cult vessel', 'void-touched', 'reality leak'],
+    environments: ['impossible corridor', 'non-Euclidean chamber', 'tide-washed pier', 'abandoned observatory'],
+    behavioralAdjectives: ['unfathomable', 'unblinking', 'discordant', 'inevitable'],
+    physicalAdjectives: ['limb-warped', 'featureless', 'too-many-eyed', 'flickering', 'phase-shifting']
+  },
+  {
+    id: 'cyberpunk',
+    namePrefixes: ['Neon', 'Chrome', 'Zero', 'Shard', 'Ghost', 'Wire'],
+    nameRoots: ['jackal', 'runner', 'spider', 'ghost', 'phantom', 'drift'],
+    nameSuffixes: ['hacker', 'shifter', 'brawler', 'broker', 'hound'],
+    creatureTypes: ['enforcer', 'data thief', 'street doc', 'security drone'],
+    environments: ['rain-slick alley', 'arcology sublevel', 'data den', 'black clinic'],
+    behavioralAdjectives: ['paranoid', 'fast-talking', 'ruthless', 'wired', 'jaded'],
+    physicalAdjectives: ['chrome-limbed', 'neon-inked', 'augmented', 'mirror-eyed', 'scarred']
+  },
+  {
+    id: 'scifi-space-opera',
+    namePrefixes: ['Star', 'Void', 'Nova', 'Relic', 'Solar', 'Orbital'],
+    nameRoots: ['blade', 'warden', 'corsair', 'seer', 'guardian', 'raider'],
+    nameSuffixes: ['captain', 'scion', 'envoy', 'operative', 'raider'],
+    creatureTypes: ['star marine', 'void raider', 'alien beast', 'station officer'],
+    environments: ['orbital station deck', 'cargo bay', 'asteroid outpost', 'bridge of a frigate'],
+    behavioralAdjectives: ['disciplined', 'reckless', 'honor-bound', 'curious', 'mercenary'],
+    physicalAdjectives: ['vac-suited', 'helmeted', 'scarred', 'augmented', 'gravity-scarred']
+  },
+  {
+    id: 'scifi-frontier',
+    namePrefixes: ['Dust', 'Outpost', 'Rim', 'Frontier', 'Pioneer'],
+    nameRoots: ['crawler', 'homestead', 'rider', 'prospector', 'warden'],
+    nameSuffixes: ['scout', 'settler', 'ranger', 'wrangler'],
+    creatureTypes: ['prospector', 'survey drone', 'colony guard', 'native predator'],
+    environments: ['dusty outpost', 'raw colony site', 'storm-swept plateau', 'makeshift dome'],
+    behavioralAdjectives: ['resourceful', 'wary', 'stubborn', 'isolation-numbed'],
+    physicalAdjectives: ['dust-caked', 'sunburned', 'scarred', 'weathered']
+  },
+  {
+    id: 'scifi-robots-ai',
+    namePrefixes: ['Unit', 'Protocol', 'Sigma', 'Core', 'Process', 'Node'],
+    nameRoots: ['guardian', 'sentinel', 'fork', 'construct', 'interface'],
+    nameSuffixes: ['drone', 'frame', 'chassis', 'instance'],
+    creatureTypes: ['security drone', 'utility bot', 'combat frame', 'facet of an AI'],
+    environments: ['server chamber', 'maintenance tunnel', 'assembly line', 'white-tiled lab'],
+    behavioralAdjectives: ['precise', 'cold', 'calculating', 'looping', 'glitchy'],
+    physicalAdjectives: ['chrome-plated', 'servo-limbed', 'sensor-crowned', 'armored']
+  },
+  {
+    id: 'post-apoc',
+    namePrefixes: ['Rust', 'Ash', 'Dust', 'Scrap', 'Rad'],
+    nameRoots: ['hound', 'stalker', 'raider', 'scav', 'survivor'],
+    nameSuffixes: ['king', 'queen', 'chief', 'runner'],
+    creatureTypes: ['raider', 'scavenger', 'mutant beast', 'settlement guard'],
+    environments: ['ruined highway', 'collapsed overpass', 'shanty town', 'cracked reservoir'],
+    behavioralAdjectives: ['desperate', 'suspicious', 'resourceful', 'pack-minded'],
+    physicalAdjectives: ['scarred', 'patched-armor', 'improvised-gear', 'radiation-pocked']
+  },
+  {
+    id: 'modern-urban',
+    namePrefixes: ['Street', 'Brick', 'Steel', 'Echo', 'Gray'],
+    nameRoots: ['hound', 'dealer', 'cop', 'artist', 'fixer'],
+    nameSuffixes: ['on-the-take', 'off-duty', 'nightwalker'],
+    creatureTypes: ['detective', 'gang muscle', 'bouncer', 'private eye'],
+    environments: ['city street', 'parking garage', 'subway platform', 'office tower'],
+    behavioralAdjectives: ['cautious', 'suspicious', 'overworked', 'ambitious'],
+    physicalAdjectives: ['broad-shouldered', 'hooded', 'business-clad', 'tired-eyed']
+  },
+  {
+    id: 'weird-surreal',
+    namePrefixes: ['Liminal', 'Dream', 'Mirror', 'Echo', 'Impossible'],
+    nameRoots: ['stair', 'door', 'corridor', 'garden', 'mask'],
+    nameSuffixes: ['walker', 'tender', 'keeper', 'stranger'],
+    creatureTypes: ['echo-thing', 'door guardian', 'memory thief', 'liminal watcher'],
+    environments: ['endless hallway', 'room that shifts size', 'doorway to nowhere', 'impossible garden'],
+    behavioralAdjectives: ['detached', 'unblinking', 'playful', 'ritualistic'],
+    physicalAdjectives: ['blurred', 'faceless', 'too-tall', 'shadow-wrapped', 'impossibly-angled']
+  },
+  {
+    id: 'any',
+    namePrefixes: ['Gray', 'Silent', 'Iron', 'Crimson', 'Echo'],
+    nameRoots: ['hunter', 'watcher', 'wanderer', 'beast', 'shade'],
+    nameSuffixes: ['of the North', 'of the Deep', 'of the Ruin', 'of the Gate'],
+    creatureTypes: ['hunter', 'guardian', 'prowler', 'wanderer'],
+    environments: ['lonely road', 'edge of town', 'abandoned site', 'shadowed corridor'],
+    behavioralAdjectives: ['restless', 'patient', 'stalking', 'territorial'],
+    physicalAdjectives: ['broad-shouldered', 'lithe', 'scarred', 'hooded']
+  }
+];
+
+export function getFlavorPack(themeId: ThemeId): ThemeFlavorPack {
+  return THEME_FLAVORS.find(f => f.id === themeId) ?? THEME_FLAVORS.find(f => f.id === 'any')!;
+}
+
+==================================================
+6. THEME-AWARE GENERATION HELPERS
+==================================================
+
+Create: src/utils/themeGeneration.ts
+
+import { ThemeId } from '../config/themes';
+import { getFlavorPack } from '../data/themeFlavors';
+
+function randomFrom<T>(arr: T[]): T {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+export function generateThemedName(themeId: ThemeId): string {
+  const pack = getFlavorPack(themeId);
+  const prefix = randomFrom(pack.namePrefixes);
+  const root = randomFrom(pack.nameRoots);
+  const suffix = randomFrom(pack.nameSuffixes);
+  return `${prefix}${root} ${suffix}`.trim();
+}
+
+export function generateThemedCreatureType(themeId: ThemeId): string {
+  const pack = getFlavorPack(themeId);
+  return randomFrom(pack.creatureTypes);
+}
+
+export function generateThemedEnvironment(themeId: ThemeId): string {
+  const pack = getFlavorPack(themeId);
+  return randomFrom(pack.environments);
+}
+
+export function generateThemedShortDescription(themeId: ThemeId): string {
+  const pack = getFlavorPack(themeId);
+  const behavior = randomFrom(pack.behavioralAdjectives);
+  const physical = randomFrom(pack.physicalAdjectives);
+  const env = randomFrom(pack.environments);
+  const type = randomFrom(pack.creatureTypes);
+  return `A ${behavior}, ${physical} ${type} often found in ${env}.`;
+}
+
+==================================================
+7. WIRE THEME + FLAVOR INTO GENERATORS
+==================================================
+
+For each generator (especially creatures and NPCs):
+
+- Ensure themeId is part of form state.
+- On generate, if name is blank, call generateThemedName(themeId).
+- If description is blank, call generateThemedShortDescription(themeId).
+
+Example for creature generator:
+
+import { generateThemedName, generateThemedShortDescription } from '../utils/themeGeneration';
+
+function buildCreatureEntity(formState: FormState): CreatureEntity {
+  const themeId = formState.themeId;
+  const name = (formState.name ?? '').trim() || generateThemedName(themeId);
+  const description =
+    (formState.description ?? '').trim() || generateThemedShortDescription(themeId);
+
+  return {
+    ...existingFields,
+    name,
+    description,
+    systemId: formState.systemId,
+    themeId,
+    tags: formState.tags ?? []
+  };
+}
+
+Repeat similar logic for NPCs, items, or quests if you want theme-biased content there.
+
+==================================================
+8. THEME-AWARE TAG SUGGESTIONS (KEY PART)
+==================================================
+
+You already have TAG_CATALOG somewhere, e.g. src/data/tagCatalog.ts, with TagDefinition and ids like:
+- 'armored', 'massive', 'agile', 'fragile', 'flying', 'burrowing'
+- 'pack-hunter', 'territorial', 'cowardly', 'relentless', 'ambusher'
+- 'undead', 'cursed', 'ethereal', 'elemental', 'psychic'
+- 'stealthy', 'ranged', 'area-threat', 'grappler', 'mobile'
+- 'charming', 'intimidating', 'scheming', 'honorable'
+- 'urban-native', 'wilderness', 'aquatic', 'underground'
+- 'tracker', 'healer', 'scholar', 'craftsman'
+
+Now create theme-aware suggestions:
+
+Create: src/data/themeTagSuggestions.ts
+
+import type { ThemeId } from '../config/themes';
+
+export interface ThemeTagSuggestion {
+  themeId: ThemeId;
+  tagIds: string[]; // must match TAG_CATALOG ids
+}
+
+export const THEME_TAG_SUGGESTIONS: ThemeTagSuggestion[] = [
+  {
+    themeId: 'fantasy',
+    tagIds: [
+      'wilderness',
+      'armored',
+      'pack-hunter',
+      'elemental',
+      'tracker',
+      'scholar'
+    ]
+  },
+  {
+    themeId: 'dark-fantasy',
+    tagIds: [
+      'undead',
+      'cursed',
+      'intimidating',
+      'scheming',
+      'underground'
+    ]
+  },
+  {
+    themeId: 'urban-fantasy',
+    tagIds: [
+      'urban-native',
+      'stealthy',
+      'charming',
+      'scheming'
+    ]
+  },
+  {
+    themeId: 'mythic-ancient',
+    tagIds: [
+      'honorable',
+      'armored',
+      'wilderness',
+      'tracker',
+      'elemental'
+    ]
+  },
+  {
+    themeId: 'horror-gothic',
+    tagIds: [
+      'undead',
+      'cursed',
+      'intimidating',
+      'underground'
+    ]
+  },
+  {
+    themeId: 'horror-cosmic',
+    tagIds: [
+      'psychic',
+      'ethereal',
+      'area-threat',
+      'stealthy'
+    ]
+  },
+  {
+    themeId: 'cyberpunk',
+    tagIds: [
+      'urban-native',
+      'stealthy',
+      'ranged',
+      'scheming'
+    ]
+  },
+  {
+    themeId: 'scifi-space-opera',
+    tagIds: [
+      'ranged',
+      'mobile',
+      'tracker'
+    ]
+  },
+  {
+    themeId: 'scifi-frontier',
+    tagIds: [
+      'wilderness',
+      'tracker',
+      'mobile'
+    ]
+  },
+  {
+    themeId: 'scifi-robots-ai',
+    tagIds: [
+      'armored',
+      'ranged',
+      'mobile'
+    ]
+  },
+  {
+    themeId: 'post-apoc',
+    tagIds: [
+      'wilderness',
+      'tracker',
+      'armored',
+      'cowardly',
+      'relentless'
+    ]
+  },
+  {
+    themeId: 'modern-urban',
+    tagIds: [
+      'urban-native',
+      'stealthy',
+      'charming',
+      'intimidating'
+    ]
+  },
+  {
+    themeId: 'weird-surreal',
+    tagIds: [
+      'ethereal',
+      'psychic',
+      'stealthy'
+    ]
+  },
+  {
+    themeId: 'any',
+    tagIds: [
+      'wilderness',
+      'urban-native',
+      'stealthy',
+      'tracker'
+    ]
+  }
+];
+
+export function getSuggestedTagsForTheme(themeId: ThemeId): string[] {
+  const suggestion = THEME_TAG_SUGGESTIONS.find(s => s.themeId === themeId)
+    ?? THEME_TAG_SUGGESTIONS.find(s => s.themeId === 'any');
+  return suggestion ? suggestion.tagIds : [];
+}
+
+==================================================
+9. WIRE THEME-AWARE TAG SUGGESTIONS INTO FORMS
+==================================================
+
+In each generator form (at least creatures and NPCs):
+
+1) Import the suggestion helper:
+
+import { getSuggestedTagsForTheme } from '../data/themeTagSuggestions';
+
+2) When theme changes AND the current tag selection is empty (or very small), initialize tags with suggestions.
+
+React-style example:
+
+const [themeId, setThemeId] = useState<ThemeId>(DEFAULT_THEME_ID);
+const [tags, setTags] = useState<string[]>(initialTags ?? []);
+
+function handleThemeChange(newThemeId: ThemeId) {
+  setThemeId(newThemeId);
+
+  // Only auto-suggest if user hasn’t picked any tags yet.
+  if (!tags || tags.length === 0) {
+    const suggested = getSuggestedTagsForTheme(newThemeId);
+    setTags(suggested);
+  }
+}
+
+Then in JSX:
+
+<ThemeSelector
+  value={themeId}
+  onChange={handleThemeChange}
+  label="Theme"
+  helperText="Choose the genre mood for this generation."
+/>
+
+<TagSelector
+  selectedTagIds={tags}
+  onChange={setTags}
+  label="Tags (optional)"
+  helperText="Tags are pre-filled based on theme; adjust them as needed."
+/>
+
+3) Ensure the entity includes tags when built:
+
+const entity: CreatureEntity = {
+  ...existingFields,
+  name,
+  description,
+  systemId,
+  themeId,
+  tags
+};
+
+Users can still manually add/remove tags; theme suggestions are just a smart starting point.
+
+==================================================
+10. DISPLAY THEME IN PREVIEWS & EXPORTS
+==================================================
+
+Wherever entities are rendered:
+
+import { THEMES } from '../config/themes';
+
+const theme = THEMES.find(t => t.id === entity.themeId);
+
+{theme && (
+  <div className="entity-meta-row">
+    <span className="entity-theme">Theme: {theme.label}</span>
+  </div>
+)}
+
+Ensure JSON / copy-to-clipboard exports include:
+- systemId
+- themeId
+- tags
+
+==================================================
+11. LEGAL SAFETY CHECK
+==================================================
+
+Do NOT:
+- Use branded IP names in themes, tags, or flavor (no Star Wars, 40k, Shadowrun, Cthulhu, etc.).
+- Copy text from any SRD beyond generic mechanics you already use.
+
+Do:
+- Keep all names, tags, and descriptions generic genre language.
+- Treat themes and tags as original GameMasters.Guru tools.
+
+==================================================
+12. TESTING
+==================================================
+
+For each generator (especially creatures and NPCs):
+- Change Theme through multiple options.
+- Observe:
+  - Theme dropdown updates.
+  - Name/description change with theme when fields are blank.
+  - Tags auto-populate when first changing theme on a blank form.
+  - User can manually edit tags without them being overwritten.
+  - Preview shows Theme and tags.
+  - Export includes systemId, themeId, tags.
+
+Fix TypeScript / runtime errors and keep everything consistent across Snap Beast Kit and gamemasters.guru.

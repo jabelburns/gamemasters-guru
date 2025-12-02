@@ -1,0 +1,335 @@
+/**
+ * Campaign Export Panel Styles
+ * Styling for export panel UI, buttons, and notifications
+ */
+
+.export-panel {
+  background: var(--bg-secondary, #1e293b);
+  border: 1px solid var(--border-primary, #334155);
+  border-radius: 12px;
+  padding: 1.25rem;
+}
+
+.export-panel-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin: 0 0 1rem 0;
+  color: var(--text-primary, #f1f5f9);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.export-panel-title::before {
+  content: "📤";
+}
+
+.export-panel-info {
+  font-size: 0.9rem;
+  color: var(--text-secondary, #94a3b8);
+  margin: 0 0 1rem 0;
+  padding: 0.75rem;
+  background: var(--bg-tertiary, #0f172a);
+  border-radius: 8px;
+}
+
+.export-panel-empty {
+  font-size: 0.9rem;
+  color: var(--text-muted, #64748b);
+  text-align: center;
+  padding: 2rem 1rem;
+}
+
+.export-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.export-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  color: var(--text-secondary, #94a3b8);
+  cursor: pointer;
+}
+
+.export-option input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent-primary, #22d3ee);
+  cursor: pointer;
+}
+
+.export-option:hover {
+  color: var(--text-primary, #f1f5f9);
+}
+
+.export-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.export-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.export-btn:hover {
+  transform: translateY(-1px);
+}
+
+.export-btn:active {
+  transform: translateY(0);
+}
+
+.export-btn-icon {
+  font-size: 1rem;
+}
+
+.export-btn-primary {
+  background: var(--accent-primary, #22d3ee);
+  color: var(--text-inverse, #000);
+  grid-column: span 2;
+}
+
+.export-btn-primary:hover {
+  background: var(--accent-hover, #06b6d4);
+}
+
+.export-btn-secondary {
+  background: var(--bg-tertiary, #0f172a);
+  color: var(--text-primary, #f1f5f9);
+  border: 1px solid var(--border-primary, #334155);
+}
+
+.export-btn-secondary:hover {
+  background: var(--bg-hover, #1e293b);
+  border-color: var(--accent-primary, #22d3ee);
+}
+
+.export-btn-tertiary {
+  background: transparent;
+  color: var(--text-muted, #64748b);
+  border: 1px dashed var(--border-primary, #334155);
+  grid-column: span 2;
+}
+
+.export-btn-tertiary:hover {
+  color: var(--text-secondary, #94a3b8);
+  border-color: var(--text-muted, #64748b);
+}
+
+.entity-export-buttons {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.entity-export-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  background: var(--bg-tertiary, #0f172a);
+  color: var(--text-secondary, #94a3b8);
+  border: 1px solid var(--border-primary, #334155);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.entity-export-btn:hover {
+  background: var(--bg-hover, #1e293b);
+  color: var(--text-primary, #f1f5f9);
+  border-color: var(--accent-primary, #22d3ee);
+}
+
+.entity-export-btn span {
+  font-size: 0.85rem;
+}
+
+.export-notification {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  background: var(--accent-success, #4ade80);
+  color: #000;
+  padding: 12px 20px;
+  border-radius: 8px;
+  font-weight: 500;
+  z-index: 10000;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+@keyframes slideIn {
+  from {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes fadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.gm-header-export-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  background: var(--bg-tertiary, #0f172a);
+  color: var(--text-secondary, #94a3b8);
+  border: 1px solid var(--border-primary, #334155);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.gm-header-export-btn:hover {
+  background: var(--accent-primary, #22d3ee);
+  color: var(--text-inverse, #000);
+  border-color: var(--accent-primary, #22d3ee);
+}
+
+.gm-header-export-btn::before {
+  content: "📤";
+}
+
+.export-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  padding: 1rem;
+}
+
+.export-modal-content {
+  background: var(--bg-primary, #0f172a);
+  border: 1px solid var(--border-primary, #334155);
+  border-radius: 16px;
+  padding: 1.5rem;
+  max-width: 420px;
+  width: 100%;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+
+.export-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.export-modal-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--text-primary, #f1f5f9);
+  margin: 0;
+}
+
+.export-modal-close {
+  background: transparent;
+  border: none;
+  color: var(--text-muted, #64748b);
+  font-size: 1.5rem;
+  cursor: pointer;
+  padding: 0.25rem;
+  line-height: 1;
+}
+
+.export-modal-close:hover {
+  color: var(--text-primary, #f1f5f9);
+}
+
+@media (max-width: 640px) {
+  .export-buttons {
+    grid-template-columns: 1fr;
+  }
+
+  .export-btn-primary,
+  .export-btn-tertiary {
+    grid-column: span 1;
+  }
+
+  .entity-export-buttons {
+    flex-direction: column;
+  }
+
+  .entity-export-btn {
+    justify-content: center;
+    width: 100%;
+  }
+}
+
+:root[data-theme="light"] .export-panel {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+:root[data-theme="light"] .export-panel-title {
+  color: #1e293b;
+}
+
+:root[data-theme="light"] .export-panel-info {
+  background: #e2e8f0;
+  color: #475569;
+}
+
+:root[data-theme="light"] .export-btn-secondary {
+  background: #f1f5f9;
+  color: #1e293b;
+  border-color: #cbd5e1;
+}
+
+:root[data-theme="light"] .export-btn-secondary:hover {
+  background: #e2e8f0;
+}
+
+:root[data-theme="light"] .entity-export-btn {
+  background: #f1f5f9;
+  color: #475569;
+  border-color: #cbd5e1;
+}
+
+:root[data-theme="light"] .entity-export-btn:hover {
+  background: #e2e8f0;
+  color: #1e293b;
+}
+
+:root[data-theme="light"] .export-modal-content {
+  background: #ffffff;
+  border-color: #e2e8f0;
+}

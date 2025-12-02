@@ -1,0 +1,228 @@
+You are Replit AI working on my GameMasters.Guru project.
+
+CONTEXT:
+- The homepage hero now has:
+  - Left column: text + CTAs.
+  - Right column: theme-based wizard mascot and background styling.
+- Themes exist (fantasy, scifi, cyberpunk, horror, space, western, whimsical, neutral) and are applied via body or main wrapper classes (e.g., theme-fantasy, theme-scifi, etc.).
+- There is already a theme toggle / dropdown.
+- The layout has a general Tools section listing many individual tools.
+
+GOAL:
+1) Add DARK MODE variants for each theme (fantasy/scifi/cyberpunk/etc.) that significantly change the feel at night.
+2) Replace the flat tool list with a CATEGORY GRID (Core GM Tools, Worldbuilding, Generators, Player Tools, Utilities) to make the homepage feel richer and more understandable.
+3) Polish the MOBILE HERO layout so it looks intentional and balanced with the mascot, text, buttons, and quick prep section.
+
+Do NOT modify logos. Do NOT break existing GM functionality.
+
+======================================================================
+PART 1 — THEME-AWARE DARK MODE
+======================================================================
+
+OVERVIEW:
+Implement a dark mode that works WITH the existing theme system:
+
+- Light mode: current behavior stays default.
+- Dark mode: deeper backgrounds, stronger contrast, distinct “night” look for each theme.
+- Both theme and dark mode can be active at once:
+  - Example classes: theme-fantasy + mode-dark, theme-scifi + mode-dark, etc.
+
+STEP 1.1 — MODE CLASSES
+------------------------
+Add a "mode-light" and "mode-dark" class to <body> or main wrapper.
+
+- On initial load:
+  - If dark mode preference exists in localStorage ("gmg_mode"), apply it.
+  - Else, default to "mode-light".
+- When the user toggles dark mode:
+  - Switch between mode-light and mode-dark.
+  - Save choice in localStorage ("gmg_mode") so it persists across visits.
+
+STEP 1.2 — DARK MODE DESIGN PER THEME
+-------------------------------------
+For each theme class (theme-fantasy, theme-scifi, etc.) define dark mode overrides under .mode-dark:
+
+Example patterns (use existing assets and CSS variables):
+
+1) Fantasy + Dark
+   - Background: deep forest greens and dark parchment.
+   - Text: warm off-white.
+   - Buttons: emerald with gold outline.
+   - Hero card edges: subtle golden glow.
+
+2) Sci-Fi + Dark
+   - Background: near-black with neon blue grid or starfield.
+   - Text: pale blue/white.
+   - Buttons: bright teal with faint glow.
+   - Links: cyan.
+
+3) Cyberpunk + Dark
+   - Background: dark slate with neon purple/pink gradients and subtle glitch patterns.
+   - Text: light gray/white.
+   - Buttons: magenta and cyan accents.
+
+4) Horror + Dark
+   - Background: almost-black with very subtle dark red/brown grunge.
+   - Text: desaturated off-white.
+   - Buttons: muted blood-red with low-key hover glow.
+   - Avoid pure red on pure black for accessibility.
+
+5) Space + Dark
+   - Background: dark blue/black with nebula or star scatter.
+   - Text: light gray/white.
+   - Buttons: blue/purple gradient.
+
+6) Western + Dark
+   - Background: deep brown/charcoal, hint of sunset orange gradient.
+   - Text: warm off-white.
+   - Buttons: dusty orange/gold.
+
+7) Whimsical + Dark
+   - Background: dark indigo with soft pastel stars or shapes.
+   - Text: soft off-white.
+   - Buttons: pastel accents with drop shadow.
+
+8) Neutral + Dark
+   - Background: plain dark gray/black with subtle noise texture.
+   - Text: light gray-white.
+   - Buttons: simple high-contrast.
+
+Use CSS variables (e.g., --bg, --bg-hero, --accent, --button-bg, --button-text, --card-bg, --card-border) so components automatically adapt to theme+mode.
+
+STEP 1.3 — MASCOT TREATMENT IN DARK MODE
+----------------------------------------
+- Keep mascots the same images, but:
+  - Add a subtle glow or border around the mascot container in dark mode for separation.
+  - Ensure the mascot doesn’t disappear into dark backgrounds.
+
+Example:
+.mode-dark .hero-mascot {
+  filter: drop-shadow(...);
+}
+
+======================================================================
+PART 2 — TOOL CATEGORY GRID
+======================================================================
+
+OVERVIEW:
+Replace the single long Tools list on the homepage with a new “Tool Category Grid” organized into 4–5 buckets. This is a HOMEPAGE PRESENTATION CHANGE ONLY. Don’t alter how tools actually function or where they live internally.
+
+STEP 2.1 — DEFINE CATEGORIES
+----------------------------
+Create a new section below the hero / 3-step prep:
+
+Section title: “Toolbox Overview” (or “20+ Tools for Game Masters”).
+
+Define categories and sample tools (match existing routes):
+
+1) Core GM Tools
+   - GM Screen
+   - Session Prep / Prep Tonight’s Session
+   - Encounter Runner
+   - Session Tracker
+
+2) Worldbuilding & Campaign
+   - World Builder
+   - Town / Hub Generator
+   - Faction / Organization Builder
+   - Calendar / Timeline
+
+3) Generators & Content
+   - NPC Generator
+   - Quest / Plot Hook Generator
+   - Location / Dungeon Generator
+   - Loot/Treasure Generator
+   - Puzzle / Trap Generator (if present)
+
+4) Player & Table Tools
+   - QR Character Builder
+   - Export to Markdown/PDF
+   - Names / Prompts
+   - Any player-facing sheets or tools
+
+5) Utilities & Extras (optional)
+   - System & Legal
+   - Analytics / Dev Diagnostics (if you want to expose it)
+   - Experimental tools / Labs
+
+STEP 2.2 — GRID LAYOUT
+----------------------
+Build this as a responsive grid of cards:
+
+Desktop:
+- 2 or 3 cards per row depending on width.
+- Each card:
+  - Icon (emoji or existing icon font)
+  - Category title
+  - One-line description
+  - 3–5 bullet links or pill-buttons for tools.
+
+Mobile:
+- Single column stack of cards.
+- Icon + title left, description and links below.
+
+Each tool link should:
+- Navigate directly to the corresponding app view or scroll/route.
+
+Ensure the cards respect theme+mode CSS variables for bg/border/hover.
+
+STEP 2.3 — USE EXISTING NAV ROUTES
+----------------------------------
+Hook each card’s links to the existing routes/components (GM Screen, World Builder, etc.). Do NOT duplicate logic; just provide shortcuts.
+
+======================================================================
+PART 3 — MOBILE HERO POLISH
+======================================================================
+
+OVERVIEW:
+On narrow screens, ensure the hero feels intentional and cozy, not stretched or empty. The mascot should be visible and readable, the text should be legible, and the CTAs should be easy to tap.
+
+STEP 3.1 — MOBILE STACK ORDER
+-----------------------------
+For viewport widths below ~768px:
+
+- Order of elements:
+  1) Mascot (centered, smaller width, e.g. 220–280px)
+  2) Title + subtitle
+  3) Primary / secondary / tertiary buttons (full-width or near full-width)
+  4) Optional 3-step prep strip (short version)
+
+- Ensure the hero does NOT require horizontal scrolling.
+
+STEP 3.2 — BUTTON SIZING & SPACING
+----------------------------------
+On mobile:
+- Buttons should be at least 44px tall with generous horizontal padding.
+- Stack vertically with 8–12px gaps.
+- Make the primary button full-width.
+
+STEP 3.3 — QUICK PREP SECTION MOBILE VARIANT
+--------------------------------------------
+If the 3-step prep rail exists below the hero:
+
+- On mobile, condense each “step” into:
+  - Step number
+  - Short label (max 1 line)
+  - Tiny icon
+- Stack steps vertically or in a simple scrollable horizontal strip.
+- Avoid multi-line paragraphs in that area on very small screens.
+
+STEP 3.4 — SCROLL BEHAVIOR
+--------------------------
+- Ensure the hero + mascots + quick prep content fit nicely within the first one to one-and-a-half scrolls on common mobile devices.
+- Test each theme + dark mode on small screens to ensure text color contrast stays accessible.
+
+======================================================================
+PART 4 — CONSTRAINTS
+======================================================================
+
+- Do NOT change logos or create new ones.
+- Do NOT modify the underlying routing or business logic for tools, GM Screen, session prep, or character builder.
+- Do NOT introduce any server-side analytics or tracking.
+- Keep all theme + mode styling in CSS / style modules via classes and variables.
+- Only adjust:
+  - Visual presentation for theme+dark mode.
+  - Homepage tools section layout (category grid).
+  - Mobile hero + quick prep layout/spacing.
+
+Implement ALL of Parts 1, 2, and 3 now.

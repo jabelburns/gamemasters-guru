@@ -1,0 +1,275 @@
+You are Replit AI working on my GM Tools / GameMasters.Guru project.
+
+CONTEXT (CURRENT STATE):
+- I have a shared GeneratorContext (systemId, themeId, tagPackIds, etc.).
+- Major generators (NPC, Quest, Encounter, Location, Dungeon) support Simple vs Advanced mode, with presets and theme-correct outputs.
+- I implemented a “Prep Tonight’s Session” feature that creates a session kit (NPCs, encounters, locations, quests) and tags/pins them.
+- I have a QR-based player character generator route wired up, but I have NOT yet implemented the guided, step-by-step character builder with stat rolling.
+- I want some basic analytics/debug to see which generators/presets are used most.
+
+GOAL:
+Implement ALL of the following in one pass:
+
+1) Session Prep polish:
+   - Per-item “Regenerate” for session_prep entries.
+   - Snapshot and reuse a sessionPrepContext so the whole kit stays coherent across regens.
+
+2) Guided QR character builder:
+   - A wizard-style player-facing character builder (stats + archetype + ancestry + background).
+   - Uses per-system config (generic, non-IP).
+   - Saves character locally + syncs to GM (reusing existing sync).
+
+3) Lightweight analytics/debug:
+   - Track generator and preset usage counts (dev-only or low-key).
+   - Show “recently used presets” in Simple mode.
+
+Do NOT remove or break any existing features or generator logic.
+
+======================================================================
+PART 1 — SESSION PREP POLISH (REGEN + CONTEXT SNAPSHOT)
+======================================================================
+
+STEP 1.1: Add sessionPrepContext to the current session
+-------------------------------------------------------
+- In the data model where you store the current session (e.g. Session object or campaign/session state), add:
+
+  sessionPrepContext?: GeneratorContext;
+  sessionPrepConfigId?: string; // which SessionPrepConfig was used (Standard, Combat Heavy, etc.)
+
+- When “Prep Tonight’s Session” is run:
+  - Build the GeneratorContext from current campaign/system/theme/preset and Simple controls.
+  - Store a COPY of this context on the session as sessionPrepContext.
+  - Store the chosen prep config id as sessionPrepConfigId.
+
+This snapshot MUST be reused for regen so the kit stays in the same “vibe” even if the GM later changes presets.
+
+STEP 1.2: Add a “Regenerate” button on session_prep entries
+-----------------------------------------------------------
+- In the GM Screen where you show pinned entries + detail pane, detect if a SessionEntry has the tag "session_prep".
+- For these entries, add a small “Regenerate” button either:
+  - In the pinned item card, or
+  - In the detail pane UI for that entry.
+
+When clicked:
+- Call a new helper, e.g.:
+
+  async function regenerateSessionPrepEntry(entryId: string): Promise<void>
+
+Implementation:
+
+1) Load sessionPrepContext and sessionPrepConfigId from the current session.
+   - If missing, show a small error: “No session prep context found. Run ‘Prep Tonight’s Session’ again.”
+
+2) Determine the type of the entry to regenerate:
+   - NPC → call NPC generator once with sessionPrepContext.
+   - Encounter → call Encounter generator once with sessionPrepContext.
+   - Location → call Location generator once with sessionPrepContext.
+   - Quest → call Quest generator once with sessionPrepContext.
+
+3) When new result is generated:
+   - Preserve:
+     - The original entry’s ID (or replace the entry in-place).
+     - The "session_prep" tag.
+     - Pinned status.
+   - Replace:
+     - The generator result payload (name/summary/fields).
+     - The timestamp if desired (or add a “regenCount” field).
+
+4) Update the UI:
+   - Refresh the Session Log entry.
+   - Refresh the pinned panel.
+   - Keep the detail pane focused on this entry so the GM sees the new version.
+
+STEP 1.3: Keep the kit coherent
+-------------------------------
+- ALWAYS use sessionPrepContext for each regen, not whatever the current live context is.
+- That way, regens feel like “variations on this prep” instead of random jumps to a different theme/preset.
+
+======================================================================
+PART 2 — GUIDED QR CHARACTER BUILDER (PLAYER-FACING WIZARD)
+======================================================================
+
+IMPORTANT LEGAL NOTE:
+- For proprietary systems (D&D, Warhammer FRP, etc.), do NOT hardcode specific protected class/race names or rules.
+- Use generic archetypes (“Warrior”, “Sneak”, “Mystic”, “Healer”, “Tech”, “Shooter”) and generic ancestries (“Human”, “Elf-like”, “Dwarf-like”, “Orc-like”, “Android”, “Mutant”, etc.).
+- All lists should be generic OR defined in config JSON that GMs could customize.
+
+STEP 2.1: Extend character model for builder
+--------------------------------------------
+Update the character type used for player characters and GM sync to support extended fields:
+
+interface GMGCharacter {
+  id: string;
+  name: string;
+  systemId: string;
+  themeId: string;
+  ancestryOrSpecies?: string;
+  archetypeOrClass?: string;
+  background?: string;
+  level?: number;
+  stats: { [statKey: string]: number };
+  maxHP?: number;
+  defenses?: Record<string, number>;
+  skills?: string[];
+  talentsOrFeats?: string[];
+  gear?: string[];
+  personality?: string;
+  hooks?: string[];
+  tags: string[];
+  createdAt: string;
+  aiCharacterDetails?: any;
+}
+
+Ensure:
+- Backend sync endpoint accepts these fields.
+- Player localStorage uses the updated structure.
+
+STEP 2.2: Per-system config for stats and options
+-------------------------------------------------
+Create a config module, e.g. src/config/characterSystems.ts:
+
+export interface CharacterSystemConfig {
+  systemId: string;
+  label: string;
+  statKeys: string[]; // e.g. ["STR","DEX","CON","INT","WIS","CHA"] or ["Body","Mind","Tech"]
+  defaultLevel?: number;
+  archetypes: string[];  // generic archetypes only
+  ancestries: string[];  // generic ancestries only
+  backgrounds: string[]; // generic backgrounds
+  statMode: "4d6_drop_lowest" | "3d6" | "2d6_plus_mods" | "point_buy" | "fixed_array";
+  fixedArrays?: number[][];
+}
+
+Provide configs for your open/generic systems (e.g. Generic 2d6, Narrative Tag, Fate-like, generic Sci-Fi, etc.). Keep names generic.
+
+Helper:
+
+export function getCharacterSystemConfig(systemId: string): CharacterSystemConfig | undefined
+
+STEP 2.3: Player wizard on /player/character-generator
+------------------------------------------------------
+Transform the existing player-facing character generator page opened via QR into a multi-step wizard:
+
+Wizard Steps:
+
+1) Confirm Context
+   - Show: systemId, themeId, preset/summary from ctx.
+   - If “lockDropdowns” flag is present in ctx → show these as read-only.
+   - Else, allow changes (within your existing system/theme options).
+
+2) Choose Ancestry & Archetype
+   - Load CharacterSystemConfig for systemId.
+   - Dropdowns:
+     - Ancestry/Species (config.ancestries)
+     - Archetype/Class (config.archetypes)
+     - Background (config.backgrounds)
+   - Save to internal characterDraft.
+
+3) Roll Stats
+   - Use config.statKeys and statMode:
+     - For 4d6_drop_lowest: roll 4d6, drop lowest, sum.
+     - For 3d6: roll 3d6.
+     - For fixed_array: show one or more arrays; let the player assign values to stat keys.
+   - UI:
+     - Show per-stat dice results.
+     - Allow “re-roll all” or per-stat re-roll if desired (optionally limited).
+     - Optional manual override toggle for GMs who want to just type stats.
+   - Save into characterDraft.stats.
+
+4) Gear / Skills / Personality
+   - Simple multi-select lists (gear/skills) based on themeId/systemId (generic names).
+   - Free-text fields:
+     - Personality (short description)
+     - 1–3 hooks (“Why they adventure / conflicts / ties to world”).
+
+5) Review & Save
+   - Summarize entire character.
+   - Buttons:
+     - “Back”
+     - “Save Character”
+
+STEP 2.4: Save flow (reuse existing QR sync)
+--------------------------------------------
+On “Save Character”:
+
+1) Build a GMGCharacter from characterDraft + context (systemId, themeId, campaignId, sessionId).
+2) LOCAL SAVE:
+   - localStorage.setItem("gmg_character_" + id, JSON.stringify(character))
+3) GM SYNC:
+   - POST to your existing playerCharacter sync endpoint (e.g. /api/playerCharacterSync) with { campaignId, sessionId, character }.
+   - On success, show message “Character saved to your device and sent to GM.”
+4) Keep the QR-based association exactly as you already do (campaignId/sessionId from ctx).
+
+STEP 2.5: GM view of player characters
+--------------------------------------
+In the GM Screen “Player Characters” panel:
+
+- Show basic summary:
+  - Name, system, ancestry, archetype, level, a short stat summary.
+- Detail pane:
+  - Stat table (statKeys vs values),
+  - Background, gear, personality, hooks, etc.
+- Ensure pin/notes/export/print work with GMGCharacter.
+
+======================================================================
+PART 3 — LIGHTWEIGHT ANALYTICS / DEBUG + “RECENT PRESETS”
+======================================================================
+
+STEP 3.1: Usage counters (dev-focused)
+--------------------------------------
+Create a small analytics utility, e.g. src/services/usageMetrics.ts:
+
+interface UsageMetrics {
+  generatorCalls: Record<string, number>;    // "npc", "quest", "encounter", etc.
+  presetSelections: Record<string, number>;  // presetId → count
+}
+
+Implement:
+- loadUsageMetrics(): UsageMetrics
+  - Load from localStorage (e.g. "gmg_usage_metrics") or initialize defaults.
+- saveUsageMetrics(metrics: UsageMetrics)
+- incGeneratorCall(type: string)
+- incPresetSelection(presetId: string)
+
+Hook these into:
+- Generator triggers (NPC/Quest/Encounter/Location/Dungeon, including session prep).
+- Preset selection in Simple mode.
+
+Note:
+- This is client-side only; no PII.
+- It’s for your own dev/debug / future UX improvements.
+
+STEP 3.2: “Recently used presets” in Simple mode
+------------------------------------------------
+In Simple mode for generators, above the main preset selector:
+
+- Add a small “Recently used” section that:
+  - Reads from UsageMetrics.presetSelections.
+  - Shows the top 3 presetIds sorted by count.
+  - Renders them as quick buttons.
+- Clicking a recent preset should behave the same as selecting it from the main preset dropdown (update context + tag packs).
+
+If no history yet:
+- Hide this section or show a simple “No recent presets yet” message.
+
+STEP 3.3: Optional debug panel (dev only)
+-----------------------------------------
+Optional but helpful:
+
+- Add a hidden or dev-only panel accessible via a small “Debug” link or keyboard shortcut that shows:
+  - Counts for generatorCalls and presetSelections.
+  - Current GeneratorContext for this session.
+  - sessionPrepContext if present.
+
+This is for you, not players. Keep it visually minimal.
+
+======================================================================
+FINAL CONSTRAINTS
+======================================================================
+- Do NOT remove or break any existing generators, presets, or the current Prep Tonight’s Session flow.
+- Do NOT introduce proprietary, system-locked class/race names.
+- Reuse your existing GeneratorContext, SessionEntry, and playerCharacter sync mechanisms.
+- Session prep regen must always use sessionPrepContext; never silently switch themes/systems on regen.
+- The guided QR character builder should remain entirely browser-side for rolls and UI, calling your API only once to sync final characters.
+
+Implement ALL of Parts 1, 2, and 3 above now.

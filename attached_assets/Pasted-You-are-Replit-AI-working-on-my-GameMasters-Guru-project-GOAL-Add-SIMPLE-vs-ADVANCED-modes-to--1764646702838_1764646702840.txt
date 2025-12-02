@@ -1,0 +1,176 @@
+You are Replit AI working on my GameMasters.Guru project.
+
+GOAL:
+Add SIMPLE vs ADVANCED modes to the “Prep Tonight’s Session” / Session Prep feature, just like other generators. Easy (Simple) mode = choose from presets and auto-scale difficulty. Advanced mode = full control over party size, average level, difficulty mix, and other knobs so campaigns can be tuned to proper difficulty.
+
+IMPORTANT:
+Do NOT remove existing session prep logic. Wrap it in a mode system:
+- Simple → uses presets and minimal inputs, calls current prep with sane defaults.
+- Advanced → exposes more options and passes them into the prep engine.
+
+STEP 1 — DEFINE SESSION PREP CONFIG AND MODES
+Locate the main Session Prep module/service (where the “Prep Tonight’s Session” button triggers NPC/encounter/location generation and saves to the active campaign).
+
+Add a small config + enum for modes, for example:
+
+type SessionPrepMode = "simple" | "advanced";
+
+interface SessionPrepOptions {
+  mode: SessionPrepMode;
+  presetId?: string;              // for Simple mode
+  partySize?: number;
+  averageLevel?: number;
+  difficultyTarget?: "easy" | "standard" | "hard" | "deadly" | "mixed";
+  encounterCount?: number;
+  includeBoss?: boolean;
+  includeSocialScenes?: boolean;
+  includeExplorationScenes?: boolean;
+  notes?: string;
+}
+
+Create a set of Simple presets, e.g.:
+
+const SIMPLE_PRESETS = [
+  { id: "one_shot_easy", label: "One-Shot (Easy Night)", description: "Low danger, a couple of fights, light roleplay.", partySizeDefault: 4, avgLevelDefault: 3, difficultyTarget: "easy", encounterCount: 2, includeBoss: false, includeSocialScenes: true, includeExplorationScenes: true },
+  { id: "standard_session", label: "Standard Session", description: "Balanced mix of encounters and scenes for a typical game night.", partySizeDefault: 4, avgLevelDefault: 5, difficultyTarget: "standard", encounterCount: 3, includeBoss: false, includeSocialScenes: true, includeExplorationScenes: true },
+  { id: "boss_night", label: "Boss Night", description: "Climactic boss fight plus light lead-in scenes.", partySizeDefault: 4, avgLevelDefault: 7, difficultyTarget: "hard", encounterCount: 2, includeBoss: true, includeSocialScenes: false, includeExplorationScenes: true },
+  { id: "deadly_gauntlet", label: "Deadly Gauntlet", description: "High danger, multiple tough encounters, minimal downtime.", partySizeDefault: 4, avgLevelDefault: 8, difficultyTarget: "deadly", encounterCount: 4, includeBoss: true, includeSocialScenes: false, includeExplorationScenes: false }
+];
+
+You can adjust numbers, labels, and difficulty tags to fit existing code, but keep the concept.
+
+STEP 2 — UPDATE THE “PREP TONIGHT’S SESSION” UI
+Find the UI for the Prep Tonight’s Session flow (the 3-step area and/or any modal it opens).
+
+Add a Simple/Advanced toggle at the start of the prep UI, similar to other toggles:
+
+- Label: “Mode:”
+- Two buttons:
+  - “Easy (Preset)” / “Simple”
+  - “Advanced”
+
+When the user clicks:
+- Simple button → set sessionPrepMode = "simple"
+- Advanced button → set sessionPrepMode = "advanced"
+
+Visually:
+- Highlight the active mode button.
+- Show/Hide relevant sections based on the chosen mode (see below).
+
+STEP 3 — SIMPLE MODE UI (PRESET PICKER)
+When mode === "simple":
+
+1) Show a list of presets from SIMPLE_PRESETS:
+   - Each as a card or radio option with:
+     - name, short description,
+     - small difficulty tag (Easy / Standard / Hard / Deadly),
+     - small party/level hint (e.g. “4 players, level 5”).
+
+2) Optionally allow:
+   - Party size override (single numeric input) with preset default prefilled.
+   - Average level override (numeric) with preset default prefilled.
+
+3) Hide any advanced controls (specific encounter count sliders, custom difficulty mix, etc.).
+
+The final Simple mode form should be:
+- Mode toggle
+- Preset list
+- Party size (optional override)
+- Average level (optional override)
+- “Generate Session Kit” button
+
+STEP 4 — ADVANCED MODE UI (FULL CONTROL)
+When mode === "advanced":
+
+1) Hide the preset cards and instead show explicit controls:
+
+- Party size (required; default to last used or 4).
+- Average level (required; default to last used or 3–5).
+- Difficulty target:
+  - Dropdown: Easy, Standard, Hard, Deadly, Mixed.
+- Encounter count:
+  - Slider or numeric input (e.g. 1–6).
+- Checkboxes for content mix:
+  - Include Boss Encounter?
+  - Include Social Scenes (roleplay)?
+  - Include Exploration Scenes?
+- Optional notes / special requests text area:
+  - “Anything specific you want tonight?” (optional string passed into AI prompts).
+
+2) Keep layout consistent with other advanced settings in the app (stacked fields, same width, etc.).
+
+3) Ensure all advanced fields are stored in a SessionPrepOptions object.
+
+STEP 5 — CONNECT UI TO SESSION PREP ENGINE
+Locate the main function that actually runs session prep (what the “Generate Session Kit” button calls). Change it to accept SessionPrepOptions.
+
+Example:
+
+async function runSessionPrep(options: SessionPrepOptions) {
+  // determines party info, difficulty, etc.
+}
+
+Inside runSessionPrep:
+
+1) If options.mode === "simple":
+   - Find the preset by options.presetId.
+   - Compute effective partySize and averageLevel:
+     - Use overrides if provided; otherwise use preset defaults.
+   - Set difficultyTarget, encounterCount, includeBoss, includeSocialScenes, includeExplorationScenes from preset.
+   - Call your existing generation logic with those derived values.
+
+2) If options.mode === "advanced":
+   - Use options.partySize, options.averageLevel, options.difficultyTarget, etc. directly.
+   - Validate required fields and fallback to safe defaults if missing.
+
+3) Pass the derived data into whatever pieces build:
+   - Encounters (danger scaling),
+   - NPCs,
+   - Locations,
+   - Quests/adventure outline.
+
+Where you construct AI prompts or query your own tables, add the party and difficulty info explicitly, e.g.:
+
+- “Design encounters for a party of {partySize} characters at level {averageLevel} in {system}, with an overall {difficultyTarget} danger level.”
+
+Make sure your encounter generator uses difficultyTarget to bias encounter CR / danger appropriately.
+
+STEP 6 — WIRE PREP MODE INTO THE 3-STEP HOMEPAGE FLOW
+In the “Ready to Run a Session?” 3-step area:
+
+- Step 1: Pick Your Style (theme/preset).
+- Step 2: Generate Session Kit.
+- Step 3: Open GM Screen.
+
+Enhance Step 1 or the prep dialog so that:
+- The new Simple/Advanced toggle and fields appear there (instead of somewhere else).
+- Many users will stay in Simple mode → they just pick a style and one preset, then click Generate.
+- Advanced users can click Advanced and dial in party size/level/difficulty.
+
+Make sure the 3-step CTA for “Generate Session Kit” calls runSessionPrep with the appropriate options (mode, presetId, etc.) instead of a hard-coded call.
+
+STEP 7 — PERSISTENCE / REMEMBER LAST SETTINGS
+For QoL:
+
+- Store last-used party size, average level, and mode in localStorage (e.g. gmg_prep_mode, gmg_prep_party_size, gmg_prep_avg_level).
+- On load, initialize the prep UI with these values so GMs don’t have to re-enter every time.
+
+STEP 8 — EDGE CASES AND VALIDATION
+- If no preset is selected in Simple mode, disable the Generate button until one is chosen.
+- If partySize or averageLevel are invalid (NaN, 0, or negative), show a small inline error and block generation.
+- If difficultyTarget is Mixed, bias the generation to include a variety of difficulty CRs (some easy, one hard, etc.), but keep total danger reasonable.
+
+STEP 9 — DO NOT BREAK EXISTING FEATURES
+- Keep session prep saving and tracking exactly as before (sessions, notes, links into GM Screen).
+- Do not remove any fields from the stored SessionPrep data; only add mode and the extra metadata if needed.
+- Existing campaigns should still be able to run session prep even if they were created before this feature (fallback to simple defaults if options are missing).
+
+RESULT:
+After you implement all steps:
+- The “Prep Tonight’s Session” flow has a Simple (Easy/Preset) and Advanced mode.
+- Simple: choose from 3–4 presets and optional party info, then generate.
+- Advanced: full control over party size, level, encounter count, difficulty, and scene mix.
+- Generated encounters and content are better matched to party difficulty.
+- The UI is consistent with the rest of the app’s Simple/Advanced design.
+
+Implement all of the above now.

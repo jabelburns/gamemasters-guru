@@ -1,0 +1,161 @@
+You are Replit AI working on the project behind https://snap-beast-kit-jabelburns.replit.app (GameMasters.guru BETA v1.24).
+
+You already made some structural improvements. Now finish the UX polish and add a simple “Pro Coming Soon” pricing section.
+
+DO NOT change any backend routes or business logic. Only edit HTML/CSS/JS for layout, UX, and copy.
+
+--------------------------------
+TASK 1 – Add a simple Pricing / Pro Coming Soon section
+--------------------------------
+1. Near the bottom of the main page (but ABOVE the footer / very end), add a new section:
+
+<section id="pricing">
+  <h2>Pricing</h2>
+  <p>GameMasters.guru is currently free while in beta. Pro features are coming soon.</p>
+
+  Create a simple 2-column pricing layout:
+
+  - Column 1: "Free (Beta)"
+    - Bullet points:
+      - Unlimited use of all six generators
+      - Access to your Library for saved content
+      - D&D 5e (SRD) and Pathfinder 2e support
+      - Puzzles, quests, loot, dungeons, items, and creatures
+
+  - Column 2: "Pro – Coming Soon"
+    - Bullet points:
+      - Priority generation and faster responses
+      - Advanced filters and tagging in your Library
+      - Extra export options (print layouts, VTT-ready bundles)
+      - Early access to new generators and features
+
+2. Style this pricing section using the existing CSS conventions:
+   - Two cards side-by-side on desktop.
+   - Stack vertically on mobile.
+   - Use the same font, spacing, and button styles as the rest of the app.
+   - Add a small “Notify me when Pro launches” button (for now it can just be a placeholder link with no functionality, or a mailto: link if there is a known contact email).
+
+3. Important: the pricing section is purely visual. Do NOT wire up any real payment, checkout, or auth.
+
+--------------------------------
+TASK 2 – Make “System & Legal Information” collapsible
+--------------------------------
+Currently there is a big “System & Legal Information” block always visible.
+
+Change it to a collapsible section:
+
+1. Wrap the existing “System & Legal Information” content in a container, like:
+
+<section id="system-legal">
+  <h2>System & Legal Info (D&D 5e SRD / PF2e)</h2>
+  <button id="toggle-system-legal" aria-expanded="false" aria-controls="system-legal-content">
+    Show details
+  </button>
+  <div id="system-legal-content" hidden>
+    ... existing content here ...
+  </div>
+</section>
+
+2. Move ALL the existing content under "# System & Legal Information" into the <div id="system-legal-content"> so nothing is lost.
+
+3. Add a small JS script (if there isn’t one already) that:
+   - Listens for clicks on the toggle button.
+   - Toggles the hidden attribute on the content div.
+   - Switches the button text between “Show details” and “Hide details”.
+   - Updates aria-expanded accordingly (true when open, false when closed).
+
+4. By default on page load:
+   - The details should be hidden.
+   - The button should say “Show details”.
+
+Make sure this works on mobile and desktop.
+
+--------------------------------
+TASK 3 – Turn the “Generator Tools” list into a true card grid
+--------------------------------
+At the top of the page there is a "## Generator Tools" section listing:
+
+- NPC Designer
+- Item Generator
+- Dungeon Generator
+- Loot Generator
+- Quest Generator
+- Puzzle Generator
+
+with brief descriptions and “Open X Tool” buttons.
+
+If this is not already structured as a grid, rework it as follows:
+
+1. Wrap the six tools in a container:
+
+<section id="generator-tools">
+  <h2>Generator Tools</h2>
+  <div class="tool-grid">
+    <!-- six tool cards go here -->
+  </div>
+</section>
+
+2. For each tool, create a card div like:
+
+<div class="tool-card">
+  <div class="tool-icon">[emoji/icon]</div>
+  <h3>NPC Designer</h3>
+  <p>Short description...</p>
+  <button class="primary-button" data-scroll-target="#npc-generator">Open Creature Tool</button>
+</div>
+
+Reuse the existing emojis and text already present in that section.
+
+3. Implement a small JS handler for these buttons:
+   - Buttons should use data-scroll-target (e.g. "#npc-generator", "#item-generator", etc.).
+   - When clicked, use window.scrollTo with smooth behavior to scroll to the section whose ID matches data-scroll-target.
+
+4. Make sure each generator section lower on the page is wrapped in a <section> with a matching ID:
+   - NPC Designer → <section id="npc-generator">…</section>
+   - Item Generator → <section id="item-generator">…</section>
+   - Dungeon Generator → <section id="dungeon-generator">…</section>
+   - Loot Generator → <section id="loot-generator">…</section>
+   - Quest Generator → <section id="quest-generator">…</section>
+   - Puzzle Generator → <section id="puzzle-generator">…</section>
+
+Do NOT change internal text in those sections except to wrap them correctly.
+
+5. Add CSS so:
+   - On desktop: .tool-grid shows 3 columns.
+   - On tablet: 2 columns.
+   - On mobile: 1 column.
+   Use flexbox or CSS grid, consistent with the existing styling approach in this project.
+
+--------------------------------
+TASK 4 – Verify loading states exist for each generator button
+--------------------------------
+If the first pass already added loading states, verify they are wired correctly. If not, implement them now:
+
+For each generator:
+- NPC: "Forge Creature"
+- Items: "Generate Magic Item"
+- Dungeon: "Generate Dungeon"
+- Loot: "Generate Loot"
+- Quest: "Generate Quest"
+- Puzzle: "Generate Puzzle"
+
+Behavior:
+- On click: disable the button, change text to “Generating…”, show a small inline “Generating...” status near the result area.
+- On success or error: re-enable the button, restore original text, hide the status.
+- On error: show a short error message in the result area.
+
+Use a DRY helper function where possible. Do NOT change any fetch URLs or backend endpoints.
+
+--------------------------------
+TASK 5 – Keep everything else intact
+--------------------------------
+- Do NOT remove or change any references to D&D 5e (SRD) or PF2e.
+- Do NOT remove any existing text about SRD, not affiliated, or generated content.
+- Do NOT introduce any new dependencies or frameworks.
+- Maintain GameMasters.guru BETA v1.24 branding and all six tools + Library as they currently exist.
+
+When finished:
+- All six tools should be reachable via the new card grid with smooth scrolling.
+- System & Legal Info should be collapsible with a working toggle.
+- The Pricing section should be visible, clean, and responsive.
+- The app should still function end-to-end as before.

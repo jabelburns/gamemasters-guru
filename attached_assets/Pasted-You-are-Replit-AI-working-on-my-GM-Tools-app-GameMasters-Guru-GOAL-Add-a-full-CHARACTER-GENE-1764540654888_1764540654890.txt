@@ -1,0 +1,149 @@
+You are Replit AI working on my GM Tools app (GameMasters.Guru).
+
+GOAL:
+Add a full CHARACTER GENERATOR that uses ALL existing dropdowns (system, theme, subtheme, biome/region, difficulty, tags, etc.), AND create a QR-code system that lets the GM send players directly into a player-facing character generator. When players generate a character, it should save BOTH locally on their device AND to the GM’s campaign/session in GM Tools.
+
+This is a NEW FEATURE but must fully integrate with the existing GeneratorContext and generator pipeline already used for NPC/Quest/Encounter/Location/Dungeon generators.
+
+======================================================================
+STEP 1 — CREATE A UNIFIED CHARACTER GENERATION PIPELINE
+======================================================================
+• Create a new generator: generateCharacter(context: GeneratorContext).
+• It MUST accept the SAME GeneratorContext used for all other generators:
+  {
+    systemId,
+    themeId,
+    subThemeId?,
+    tagPackIds,
+    regionId?,
+    biomeId?,
+    difficulty?,
+    allowCrossGenre?,
+    worldSeed?,
+    campaignId?,
+    sessionId?
+  }
+• Character generator output fields should include:
+  {
+    id,
+    name,
+    species_or_type,
+    class_or_role,
+    background,
+    appearance,
+    stats_or_attributes,
+    gear,
+    skills,
+    personality,
+    hooks,
+    tags,
+    systemId,
+    themeId,
+    createdAt,
+    aiCharacterDetails?
+  }
+• Use systemId + themeId + tagPackIds to drive species, roles, skills, and gear.
+• Sci-fi characters MUST NOT include fantasy races/classes unless allowCrossGenre is true.
+• Fantasy characters MUST NOT include sci-fi implants/weapons unless allowCrossGenre is true.
+• Add strict filtering with filterByTheme(context, dataPool) to prevent cross-theme bleed.
+
+======================================================================
+STEP 2 — ADD A PLAYER-FACING CHARACTER GENERATOR PAGE
+======================================================================
+• Create a route like: /player/character-generator
+• This page MUST accept URL parameters containing encoded GeneratorContext:
+  /player/character-generator?ctx=<base64 or JSON string>
+• On load:
+  - Parse ctx.
+  - Pre-fill dropdowns with system, theme, etc.
+  - Players may optionally adjust dropdowns if GM allows (via a “lockDropdowns” flag).
+  - Provide a “Generate Character” button.
+
+======================================================================
+STEP 3 — ADD QR CODE GENERATION FOR THE GM
+======================================================================
+• Add a “Generate Player QR Code” button on the GM’s GM Screen or Character section.
+• When clicked:
+  - Build GeneratorContext from the current GM campaign/session settings.
+  - Encode it into a URL-safe base64 string.
+  - Create a URL: https://gamemasters.guru/player/character-generator?ctx=<encoded>
+  - Generate a QR code (use qrcode.js or similar).
+  - Display QR in a modal for players to scan.
+
+======================================================================
+STEP 4 — PLAYER CHARACTER SAVING (LOCAL + SYNC BACK TO GM)
+======================================================================
+When a player presses “Generate Character”:
+
+1) LOCAL SAVE:
+   • Save character to localStorage under a namespace like:
+     localStorage.setItem("gmg_character_<id>", JSON.stringify(character))
+   • Allow download as JSON or PDF later.
+
+2) SYNC BACK TO GM:
+   • POST /api/playerCharacterSync
+     body = {
+       campaignId,
+       sessionId,
+       character
+     }
+   • Backend should:
+     - Validate the character.
+     - Tag it with gmCampaignId and gmSessionId.
+     - Store it under GM-owned data for that session.
+   • GM screen should automatically reflect new characters when refreshed or via polling/socket if available.
+
+======================================================================
+STEP 5 — ADD A NEW GM SCREEN PANEL FOR “PLAYER CHARACTERS”
+======================================================================
+• Add a panel/tab showing:
+  - All characters synced from players.
+  - The GM should see name, summary, system/theme, tags, createdAt.
+• Clicking a character loads a detail pane identical to NPC detail but labeled “Player Character”.
+• Provide “Pin”, “Notes”, “Export”, and “Print” options like other entities.
+
+======================================================================
+STEP 6 — BACKEND SUPPORT
+======================================================================
+• Add backend endpoint: POST /api/playerCharacterSync
+• Validate:
+  - campaignId exists and belongs to GM.
+  - sessionId exists.
+  - Required character fields exist.
+• Store character in the GM’s campaign store:
+  campaigns[campaignId].playerCharacters.push(character)
+• Add GET /api/campaign/:id/playerCharacters
+
+======================================================================
+STEP 7 — THEME/SYSTEM LOCK-IN CONTROL
+======================================================================
+• Add optional flag “lockDropdowns=true” to context before encoding QR code.
+• If lockDropdowns=true:
+  - Player-facing generator shows dropdowns but disables editing.
+  - Ensures GM-curated settings (like system=Starfinder, theme=Sci-Fi) remain enforced.
+
+======================================================================
+STEP 8 — SECURITY & PRIVACY
+======================================================================
+• Player does NOT need an account.
+• Characters sent back to GM must include a UUID for linking.
+• Store only character data, no device information.
+
+======================================================================
+STEP 9 — TEST CASES
+======================================================================
+• GM creates Sci-Fi character QR → player generates Sci-Fi character → NO goblins, elves, spellbooks.
+• GM creates Fantasy QR → player generates Fantasy character → NO laser rifles, starship ranks.
+• Player device creates character → appears on GM’s “Player Characters” list.
+• GM can export/print player character.
+• Player can save character locally.
+
+======================================================================
+CONSTRAINTS
+======================================================================
+• DO NOT alter existing generators (NPC/Quest/Encounter/etc.) except to reuse shared GeneratorContext code.
+• DO NOT break campaign/session storage schemas.
+• This feature must feel native to GM Tools and respect all theme/system dropdown logic already established.
+• The QR flow must be fast, simple, and work offline after load.
+
+Implement ALL steps above now.

@@ -1,0 +1,122 @@
+You are Replit AI working on the GameMasters.guru project at:
+https://snap-beast-kit-jabelburns.replit.app
+
+GOAL:
+Improve the **Companion** mode of the Creature/NPC generator so the generated fantasy portrait looks much more like the uploaded photo, while keeping it in a high-quality fantasy style. 
+
+This must:
+- Preserve facial structure from the image.
+- Keep hair color, skin tone, expression, and pose.
+- NOT perform any facial recognition or identification.
+- NOT store biometric data.
+- ONLY enhance visual likeness from the single image provided by the user.
+
+DO NOT change Monster, Foe, or other creature generation modes.
+
+--------------------------------------------------------------------
+STEP 1 — Locate the Creature Generator Backend Code  
+--------------------------------------------------------------------
+Find the backend route that handles photo → creature generation.  
+It will:
+- Accept an uploaded image.
+- Accept mode or role (e.g. "monster", "companion", etc.).
+- Build a text prompt.
+- Call the image generation API with image + text.
+
+Identify where **Companion** mode is handled.  
+Example patterns to search for:
+- mode === "companion"
+- role === "companion"
+- creatureType === "companion"
+
+Only modify the companion-specific branch.
+
+--------------------------------------------------------------------
+STEP 2 — Replace the Companion Text Prompt With a Likeness-Focused One  
+--------------------------------------------------------------------
+Update the prompt for Companion mode to something like this:
+
+"Create a high-quality fantasy portrait of the SAME PERSON from the uploaded photo. Preserve their face shape, nose, lips, jawline, eye placement, skin tone, freckles, and hair color. Keep the same expression and head angle. Keep age and gender the same. Style: realistic fantasy adventure portrait. The person is a heroic companion such as a ranger, scout, healer, or mage, wearing appropriate fantasy clothing. Forest or adventure scene background. Do NOT obscure the face with helmets, masks, or extreme lighting."
+
+DO:
+- Emphasize “SAME PERSON”  
+- Emphasize preserving face shape + expression  
+- Emphasize realistic fantasy style  
+- Avoid adding elements that distort face
+
+--------------------------------------------------------------------
+STEP 3 — Adjust Image → Image Parameters for Stronger Likeness  
+--------------------------------------------------------------------
+If your backend uses parameters such as:
+- strength / image_strength  
+- guidance_scale / cfg_scale  
+- style_strength  
+…modify them ONLY for companion mode so the uploaded image drives the shape.
+
+Set these typical values:
+- image strength = 0.35–0.55 (depending on your generator’s API conventions; choose whichever increases likeness)  
+- guidance_scale = 5–7 to avoid overwriting facial features  
+- Do NOT push guidance too high or it will distort faces
+
+Add inline comments explaining the reasoning, e.g.:
+
+// For companion portraits, we bias toward the original input image  
+// so the fantasy portrait keeps the same facial structure.
+
+--------------------------------------------------------------------
+STEP 4 — Add Image Preprocessing (Face-Centered Crop)  
+--------------------------------------------------------------------
+Before sending the uploaded image to the model in Companion mode:
+
+1. Ensure the image is resized to the model's ideal input resolution (e.g. 512x512 or 1024x1024).
+2. Apply a **center-crop** so that the user’s face is in the frame.
+3. If the project already has image preprocess code, modify only the companion path.
+4. Use existing image libs (sharp, Pillow, etc.). Don’t add heavy new dependencies.
+
+This improves likeness dramatically.
+
+--------------------------------------------------------------------
+STEP 5 — Add Companion UI Hint (Front-End)  
+--------------------------------------------------------------------
+In the front-end UI of the Creature Generator, under the image upload field, add:
+
+"Tip: For best results in Companion mode, upload a clear head-and-shoulders photo with good lighting and the face centered."
+
+Use existing styling classes for helper text.
+
+--------------------------------------------------------------------
+STEP 6 — Label Companion Results Clearly  
+--------------------------------------------------------------------
+In the results section (frontend), when mode === "companion", add:
+
+<h3>Fantasy Companion Portrait of Uploaded Person</h3>
+
+Place this above the generated portrait for clarity.
+
+--------------------------------------------------------------------
+STEP 7 — Do NOT Change Other Generator Modes  
+--------------------------------------------------------------------
+DO NOT modify:
+- Monsters
+- Familiars
+- Foes
+- Pathfinder / D&D SRD stat logic
+- Loot, quests, puzzles, or dungeons
+- Legal text
+- System info
+
+Only Companion photo → creature behavior is changed.
+
+--------------------------------------------------------------------
+STEP 8 — Verify Behavior After Implementation  
+--------------------------------------------------------------------
+Confirm that:
+
+- Companion portrait resembles the uploaded photo more strongly.  
+- The pose, facial structure, and expression align with the original.  
+- Fantasy style remains intact.  
+- Other creature generation modes work exactly as before.  
+- Safari/Android/iOS mobile uploads still function.  
+- UI displays the new helper text and result label.  
+
+Make all changes clean, readable, well-commented, and consistent with the existing codebase.

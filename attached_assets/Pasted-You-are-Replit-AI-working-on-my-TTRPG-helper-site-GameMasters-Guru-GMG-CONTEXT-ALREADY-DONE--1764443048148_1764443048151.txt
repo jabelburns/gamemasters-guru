@@ -1,0 +1,442 @@
+You are Replit AI working on my TTRPG helper site GameMasters.Guru (GMG).
+
+CONTEXT (ALREADY DONE):
+- GMG has:
+  - Multiple game systems (DND5E, PF1, PF2, OSR, Narrative systems, Cyberpunk, Spacefaring, Mecha, Grim Peril, Doom Engine, etc.).
+  - A Genre Engine: Themes, Tag Packs, Genre Presets.
+  - World Seeds + AI-generated custom Tag Packs.
+  - A unified Generator pipeline: GeneratorRequest → GeneratorResult.
+  - Flavor Engine (buildFlavorContext).
+  - System plugins + flavor plugins.
+  - UI for selecting System, Theme, Tag Packs, Presets, and World Seeds.
+
+YOUR NEW JOB:
+Implement a **Campaign Manager + Session History** layer that:
+
+1) Adds a Campaign schema.
+2) Connects Campaigns to World Seeds, Systems, Themes, Tag Packs, and Presets.
+3) Adds a Session History that tracks generated content (NPCs, quests, encounters, etc.) per campaign.
+4) Adds UI to create/select campaigns, pin important results, and filter history.
+5) Wires all generators to use the **active campaign** as their default context.
+
+Do NOT break the existing Genre Engine, world seeds, or generators.
+
+======================================================================
+STEP 1 — EXTEND SCHEMA WITH CAMPAIGNS & SESSION ENTRIES
+======================================================================
+
+Open: src/schema/gmgGenreEngine.ts
+
+Add the following types (without breaking anything that already exists):
+
+1) Campaign schema:
+
+export type CampaignID = string;
+
+export interface Campaign {
+  id: CampaignID;
+  name: string;
+  worldSeedId?: string;       // optional link to a WorldSeed
+  primarySystemId: GMGSystemID;
+  primaryThemeId?: ThemeID;
+  primaryTagPackIds: string[]; // static + custom tag packs, so use string[]
+  defaultPresetId?: GenrePresetID;
+  notes?: string;
+  createdAt: string;          // ISO date
+  updatedAt: string;          // ISO date
+}
+
+2) Session history entry schema:
+
+export type SessionEntryType =
+  | "NPC"
+  | "CREATURE"
+  | "ITEM"
+  | "QUEST"
+  | "ENCOUNTER"
+  | "LOCATION"
+  | "LOOT"
+  | "GENERIC";
+
+export interface SessionEntry {
+  id: string;
+  campaignId: CampaignID;
+  type: SessionEntryType;
+  timestamp: string;           // ISO date
+  systemId: GMGSystemID;
+  themeId?: ThemeID;
+  tagPackIds: string[];        // strings for static+custom
+  presetId?: GenrePresetID;
+  generatorName?: string;      // e.g., "generateNPC"
+  label?: string;              // short title for UI
+  pinned: boolean;
+  result: any;                 // GeneratorResult or similar, keep generic for now
+}
+
+3) Add an extended app-level dynamic state type (if not already):
+
+export interface CampaignState {
+  campaigns: Campaign[];
+  activeCampaignId?: CampaignID;
+  sessionEntries: SessionEntry[];
+}
+
+(Do NOT remove or overwrite DynamicContentState; this is separate.)
+
+======================================================================
+STEP 2 — CREATE CAMPAIGN STATE MODULE
+======================================================================
+
+Create a new file:
+
+src/state/campaignState.ts
+
+Implement basic in-memory storage:
+
+import {
+  Campaign,
+  CampaignID,
+  CampaignState,
+  SessionEntry,
+} from "../schema/gmgGenreEngine";
+
+let campaignState: CampaignState = {
+  campaigns: [],
+  activeCampaignId: undefined,
+  sessionEntries: [],
+};
+
+export function getCampaignState(): CampaignState {
+  return campaignState;
+}
+
+export function setCampaignState(next: CampaignState): void {
+  campaignState = next;
+}
+
+export function addCampaign(campaign: Campaign): void {
+  campaignState = {
+    ...campaignState,
+    campaigns: [...campaignState.campaigns, campaign],
+  };
+}
+
+export function updateCampaign(campaignId: CampaignID, patch: Partial<Campaign>): void {
+  campaignState = {
+    ...campaignState,
+    campaigns: campaignState.campaigns.map((c) =>
+      c.id === campaignId ? { ...c, ...patch, updatedAt: new Date().toISOString() } : c
+    ),
+  };
+}
+
+export function setActiveCampaign(campaignId: CampaignID | undefined): void {
+  campaignState = {
+    ...campaignState,
+    activeCampaignId: campaignId,
+  };
+}
+
+export function getActiveCampaign(): Campaign | undefined {
+  if (!campaignState.activeCampaignId) return undefined;
+  return campaignState.campaigns.find((c) => c.id === campaignState.activeCampaignId);
+}
+
+export function addSessionEntry(entry: SessionEntry): void {
+  campaignState = {
+    ...campaignState,
+    sessionEntries: [...campaignState.sessionEntries, entry],
+  };
+}
+
+export function updateSessionEntry(entryId: string, patch: Partial<SessionEntry>): void {
+  campaignState = {
+    ...campaignState,
+    sessionEntries: campaignState.sessionEntries.map((e) =>
+      e.id === entryId ? { ...e, ...patch } : e
+    ),
+  };
+}
+
+export function getSessionEntriesForCampaign(campaignId: CampaignID): SessionEntry[] {
+  return campaignState.sessionEntries.filter((e) => e.campaignId === campaignId);
+}
+
+export function clearSessionEntriesForCampaign(campaignId: CampaignID): void {
+  campaignState = {
+    ...campaignState,
+    sessionEntries: campaignState.sessionEntries.filter((e) => e.campaignId !== campaignId),
+  };
+}
+
+======================================================================
+STEP 3 — ADD PERSISTENCE FOR CAMPAIGNS & SESSION HISTORY
+======================================================================
+
+Create or extend a storage helper similar to dynamicContentStorage:
+
+File: src/state/campaignStorage.ts
+
+Implement:
+
+const STORAGE_KEY = "GMG_CAMPAIGN_STATE_V1";
+
+import { CampaignState } from "../schema/gmgGenreEngine";
+import { getCampaignState, setCampaignState } from "./campaignState";
+
+export function loadCampaignStateFromStorage(): void {
+  if (typeof window === "undefined") return;
+  const raw = window.localStorage.getItem(STORAGE_KEY);
+  if (!raw) return;
+  try {
+    const parsed = JSON.parse(raw) as CampaignState;
+    setCampaignState(parsed);
+  } catch {
+    // ignore malformed storage
+  }
+}
+
+export function saveCampaignStateToStorage(): void {
+  if (typeof window === "undefined") return;
+  const state = getCampaignState();
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+Hook this into your app startup (e.g., in App.tsx or a root provider):
+
+- Call loadCampaignStateFromStorage() on initial load.
+- Whenever you call addCampaign, updateCampaign, setActiveCampaign, addSessionEntry, updateSessionEntry, or clearSessionEntriesForCampaign, you should also call saveCampaignStateToStorage().
+
+======================================================================
+STEP 4 — CAMPAIGN MANAGER UI
+======================================================================
+
+Add a new UI component:
+
+src/components/CampaignManager.tsx (or equivalent).
+
+It should:
+
+1) Display a list of campaigns:
+   - Name
+   - Linked World Seed name (if any)
+   - Primary system & theme
+   - Created/updated timestamps
+
+2) Provide:
+   - “Create Campaign” button:
+     - Form fields:
+       - name (required)
+       - worldSeed (select from existing WorldSeeds or “None”)
+       - primarySystem (GMGSystemID dropdown)
+       - primaryTheme (ThemeID dropdown, optional)
+       - primaryTagPackIds (TagPack multi-select; use string[] so static+custom)
+       - defaultPresetId (GenrePreset dropdown, optional)
+       - notes (optional textarea)
+     - On submit:
+       - Assign id = "camp-" + Date.now() + "-" + Math.random().toString(16).slice(2)
+       - createdAt and updatedAt = new Date().toISOString()
+       - Use addCampaign(campaign)
+       - Call saveCampaignStateToStorage()
+
+   - “Set Active” button per campaign:
+     - Calls setActiveCampaign(campaign.id) + saveCampaignStateToStorage()
+
+   - Optional: “Edit” campaign (use updateCampaign) and “Delete” (remove from state + remove entries for that campaign).
+
+3) Show which campaign is currently active.
+
+Integrate this component into the main UI (e.g., in a tab or sidebar called “Campaigns” or “Campaign Manager”).
+
+======================================================================
+STEP 5 — WIRE ACTIVE CAMPAIGN INTO GENERATOR CONTEXT
+======================================================================
+
+Wherever you currently determine:
+
+- selectedSystemId
+- selectedThemeId
+- selectedTagPackIds
+- selectedPresetId
+
+you must now:
+
+1) Import getActiveCampaign from campaignState.ts.
+2) If an active campaign exists, treat its configuration as the default context.
+
+Logic:
+
+- baseSystemId = activeCampaign?.primarySystemId ?? uiSelectedSystemId ?? "DND5E"
+- baseThemeId = uiSelectedThemeId ?? activeCampaign?.primaryThemeId ?? null
+- baseTagPackIds = union of:
+  - activeCampaign.primaryTagPackIds
+  - UI-selected tag packs (ensuring no duplicates)
+- basePresetId = uiSelectedPresetId ?? activeCampaign?.defaultPresetId ?? undefined
+
+Pass these values into your existing generators via GeneratorRequest.
+
+If NO active campaign is set:
+- Behavior falls back to existing UI selection logic (unchanged).
+
+======================================================================
+STEP 6 — SESSION HISTORY INTEGRATION
+======================================================================
+
+Find the top-level place where generators are invoked (e.g., when user clicks “Generate NPC”).
+
+After you obtain the GeneratorResult, AND if an active campaign exists, automatically create a SessionEntry:
+
+import { addSessionEntry } from "../state/campaignState";
+import { saveCampaignStateToStorage } from "../state/campaignStorage";
+
+const campaign = getActiveCampaign();
+if (campaign) {
+  const entry: SessionEntry = {
+    id: "entry-" + Date.now() + "-" + Math.random().toString(16).slice(2),
+    campaignId: campaign.id,
+    type: "NPC" | "QUEST" | "CREATURE" | etc. (hardcode per generator),
+    timestamp: new Date().toISOString(),
+    systemId: req.systemId,
+    themeId: req.theme?.id,
+    tagPackIds: (req.tagPacks || []).map((p) => p.id as string),
+    presetId: currentPresetId || undefined,
+    generatorName: "generateNPC" (or whichever),
+    label: result.name || "Unnamed NPC",
+    pinned: false,
+    result: result, // the full GeneratorResult
+  };
+  addSessionEntry(entry);
+  saveCampaignStateToStorage();
+}
+
+Do this for all main generators (NPC, creature, item, quest, encounter, etc.) with the appropriate type.
+
+======================================================================
+STEP 7 — SESSION HISTORY UI + PINNING
+======================================================================
+
+Create a UI component:
+
+src/components/SessionHistory.tsx
+
+Behavior:
+
+- Determine the active campaign via getActiveCampaign().
+- If none, show a message: “No active campaign selected.”
+- If there is one, fetch entries with getSessionEntriesForCampaign(campaign.id).
+
+Display entries in reverse chronological order (newest first).
+
+For each entry:
+- Show:
+  - type
+  - label
+  - timestamp
+  - systemId
+  - themeId
+  - pinned indicator
+- Add buttons:
+  - “View” → shows a modal or expandable panel with the full result JSON or formatted display.
+  - “Pin/Unpin” → toggles pinned field using updateSessionEntry(entry.id, { pinned: !entry.pinned }) then saveCampaignStateToStorage().
+- Add simple filters:
+  - By type (dropdown or checkboxes)
+  - Show pinned only (toggle)
+
+Style can be minimal but readable.
+
+Integrate SessionHistory into the main UI, ideally:
+- As a sidebar panel on the right, OR
+- As a tab within the Campaign page “Session History”.
+
+======================================================================
+STEP 8 — PINNED ELEMENTS SUMMARY PANEL
+======================================================================
+
+Create a small component:
+
+src/components/PinnedSummary.tsx
+
+Behavior:
+- Shows only pinned SessionEntries for the active campaign.
+- Group by type:
+  - NPCs
+  - Quests
+  - Encounters
+  - etc.
+- For each:
+  - Show label
+  - Quick access “View full detail” button (reuse modal from SessionHistory)
+- This becomes the at-the-table “cheat sheet” for the GM.
+
+Place this component:
+- Somewhere always visible when a campaign is active (e.g., sidebar or collapsible drawer).
+
+======================================================================
+STEP 9 — QUICK ACTIONS / SHORTCUTS
+======================================================================
+
+In the generator UI where you generate new content (NPC, quest, etc.), add:
+
+- If an active campaign exists:
+  - A small label “Campaign: [name]” above the Generate button.
+  - A checkbox “Pin newly generated result automatically” (per generator type).
+  - If checked:
+    - When creating the SessionEntry, set pinned: true.
+
+Add quick actions in SessionHistory:
+- “Clear session history for this campaign” → calls clearSessionEntriesForCampaign(campaign.id) + saveCampaignStateToStorage().
+
+======================================================================
+STEP 10 — TEST EVERYTHING
+======================================================================
+
+1) Start app.
+2) Create a World Seed.
+3) Create a Campaign linked to that World Seed, with:
+   - System
+   - Theme
+   - Tag Packs (core + custom)
+   - Optional Preset
+4) Set Campaign active.
+5) Generate:
+   - Several NPCs
+   - A few quests
+   - One or two encounters
+
+Verify:
+- They appear in SessionHistory for that campaign.
+- Pin some, verify they appear in PinnedSummary.
+- Reload the page:
+  - Confirm campaigns and history are persisted via localStorage.
+- Switch to another campaign:
+  - Confirm history and pinned items are different and correctly scoped.
+
+======================================================================
+STEP 11 — NON-BREAKING GUARANTEES
+======================================================================
+
+Ensure:
+- If there is NO active campaign:
+  - Generators still work using System/Theme/TagPacks/Presets selected in UI.
+  - No session entries are recorded (unless you explicitly want global history; keep it off for now).
+- If storage is empty or malformed, the app recovers with default empty campaign state.
+- The rest of GMG (system plugins, flavor engine, AI Tag Packs, World Seeds) still function exactly as before.
+
+======================================================================
+STEP 12 — DOCUMENTATION
+======================================================================
+
+Add short comments / README notes:
+
+- In gmgGenreEngine.ts: explain Campaign, SessionEntry, and CampaignState.
+- In campaignState.ts: explain in-memory campaign/session state.
+- In campaignStorage.ts: explain localStorage persistence.
+- In CampaignManager, SessionHistory, PinnedSummary components: explain their purpose and how they connect to the Genre Engine.
+
+After this, GMG becomes:
+- Campaign-aware
+- Session-aware
+- Capable of generating and organizing content per campaign
+- Ready for real-table usage as a GM’s control panel.
+
+Do all of this now.

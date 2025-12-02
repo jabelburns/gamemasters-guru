@@ -1,0 +1,181 @@
+You are Replit AI working on my GameMasters.Guru project.
+
+CONTEXT:
+We already:
+- Have a GeneratorModeToggle system for SIMPLE vs ADVANCED modes.
+- Added GMGGeneratorConfig + GMGGeneratorUI to control which shared controls appear in SIMPLE mode.
+- Wired at least some generators (like Dungeons, maybe TownHub) to use Simple/Advanced sections.
+
+PROBLEM:
+Not all generators actually HAVE Simple/Advanced container sections or toggles, so:
+- Some generators still show a single “wall of options”.
+- GeneratorModeToggle.init(...) might not be wired for all generator views.
+- The new GMGGeneratorConfig rules can’t properly apply if there is no Simple/Advanced structure.
+
+GOAL:
+Add or normalize Simple/Advanced containers for ALL major generators in a consistent way, WITHOUT breaking any existing ones.
+
+Generators to normalize:
+- creatures (Creature / Monster Designer)
+- boss (Boss Creator)
+- loot
+- items
+- spells
+- encounters
+- quests
+- dungeons (already has some support; keep but align)
+- townHub (may have partial support; keep but align)
+- worldBuilder
+- factions
+- names
+- puzzles
+- mapSketch
+
+Keep ADVANCED mode as the “full wall of options” and SIMPLE mode as the small curated subset. Do NOT remove any existing controls or generator logic.
+
+STEP 1 — FOR EACH GENERATOR, STANDARDIZE THE STRUCTURE
+For each generator view component / HTML section (one by one):
+
+1) Look for the existing main container that currently holds the generator’s controls.
+   Example: a div with id="creatureGeneratorPanel" or similar.
+
+2) If Simple/Advanced containers already exist (like for Dungeons or TownHub), DO NOT duplicate them. Instead:
+   - Reuse those containers.
+   - Ensure they match this standard naming pattern:
+     - Simple:   <div id="GENERATOR_ID_SimpleControls"   class="generator-simple-controls">...</div>
+     - Advanced: <div id="GENERATOR_ID_AdvancedOptions" class="generator-advanced-options">...</div>
+   - It’s OK if they are currently named slightly differently; just normalize the ids to match the generator.
+
+3) If Simple/Advanced containers do NOT exist yet:
+   - Wrap the current “wall of options” into an Advanced container:
+     - Create: <div id="GENERATOR_ID_AdvancedOptions" class="generator-advanced-options"> ...ALL CURRENT CONTROLS... </div>
+   - Create an empty Simple container ABOVE the Advanced one:
+     - <div id="GENERATOR_ID_SimpleControls" class="generator-simple-controls"></div>
+   - The Simple container will initially be populated by a subset of controls (or simple UI wrappers) as described in Step 2.
+
+4) At the very top of each generator panel (above Simple/Advanced containers), ensure there is a GeneratorModeToggle bar if one does not already exist:
+
+   - Insert a bar like:
+     - A label “Mode:”
+     - Two buttons: “Simple” and “Advanced” with on-click handlers:
+       Simple button → GeneratorModeToggle.setMode('GENERATOR_ID', false)
+       Advanced button → GeneratorModeToggle.setMode('GENERATOR_ID', true)
+     - Data attributes: data-generator="GENERATOR_ID"
+   - If a toggle bar already exists for that generator, reuse and standardize it (e.g., ensure data-generator is correct).
+
+5) Use generator IDs that match GMGGeneratorConfig keys: creatures, boss, loot, items, spells, encounters, quests, dungeons, townHub, worldBuilder, factions, names, puzzles, mapSketch.
+
+Example naming pattern (conceptual, not literal code):
+- creatures:
+  - generatorModeToggle data-generator="creatures"
+  - creatureSimpleControls
+  - creatureAdvancedOptions
+- boss:
+  - generatorModeToggle data-generator="boss"
+  - bossSimpleControls
+  - bossAdvancedOptions
+- etc.
+
+STEP 2 — POPULATE SIMPLE CONTAINER WITH CURATED CONTROLS
+For each generator, move or clone a SMALL, curated subset of the existing controls into the Simple container. Do NOT remove the controls from Advanced; they must still exist there. The goal is for Simple to have a few “top level” knobs.
+
+Follow this guideline (adapt using existing controls):
+
+1) creatures:
+   Simple should include:
+   - Theme / Genre
+   - System dropdown
+   - Danger / difficulty (if present)
+   - Environment / biome
+   - Role (beast/boss)
+   Implementation:
+   - Either clone those specific controls from Advanced into Simple OR create simplified versions that adjust the same underlying state.
+   - Advanced retains all detailed controls (tags, micro sliders, etc.).
+
+2) boss:
+   Simple: Theme, System, Danger, Environment.
+   No Role control in Simple for boss.
+
+3) loot / items / spells:
+   Simple: System + Theme only.
+   Advanced: all granular fields (rarity, slot, tags, custom fields).
+
+4) encounters:
+   Simple: Theme, Danger (Easy/Standard/Hard/Deadly), Environment.
+   Advanced: everything else (tag packs, special filters, etc.).
+
+5) quests:
+   Simple: Theme, Danger, optional “Quest Type” dropdown if present (investigation, escort, dungeon, etc.).
+   Advanced: all other toggles and tags.
+
+6) dungeons:
+   Simple: Theme, Danger, Environment (if present), maybe “Dungeon Size” selector.
+   Advanced: all fine-grained controls.
+
+7) townHub:
+   Simple: Theme, Environment (or Town Type).
+   Advanced: population, tags, extra toggles.
+
+8) worldBuilder, factions:
+   Simple: Theme (world tone, culture).
+   Advanced: detailed world knobs.
+
+9) names, puzzles, mapSketch:
+   Simple: Theme + one main “type” selector if present (e.g., Name Type, Puzzle Complexity).
+   Advanced: any extra options.
+
+Important:
+- SIMPLE mode must not show dozens of dropdowns; keep it to ~2–4 controls per generator.
+- SIMPLE controls should still manipulate the SAME underlying generator state that Advanced mode uses. Do not create separate competing state machines.
+
+STEP 3 — HOOK EACH GENERATOR TO GeneratorModeToggle.init
+In the main routing / view display code (where showSubView or similar is used), ensure each generator view calls GeneratorModeToggle.init with the correct IDs:
+
+For each generator:
+
+- When its view is displayed, call:
+
+  GeneratorModeToggle.init('GENERATOR_ID', {
+    simpleControlsId: 'GENERATOR_ID_SimpleControls',
+    advancedOptionsId: 'GENERATOR_ID_AdvancedOptions',
+    // if you have a flag to start advanced or simple, pass it here (optional)
+  });
+
+Examples:
+- creatures → init('creatures', { simpleControlsId: 'creatureSimpleControls', advancedOptionsId: 'creatureAdvancedOptions' });
+- boss → init('boss', { ... });
+- loot → init('loot', { ... });
+- etc. for all IDs defined in GMGGeneratorConfig.
+
+Ensure no duplicate inits are called for the same generator; each view should init once on show.
+
+STEP 4 — ENSURE CONFIG+UI HELPER GETS CALLED
+We previously wired GMGGeneratorUI.applyConfigForGenerator in GeneratorModeToggle.setMode and init. Confirm:
+
+- In setMode(generatorId, isAdvanced), AFTER toggling containers, call:
+  if (window.GMGGeneratorUI) GMGGeneratorUI.applyConfigForGenerator(generatorId, isAdvanced);
+
+- In init(generatorId, options), AFTER setting the initial mode:
+  if (window.GMGGeneratorUI) GMGGeneratorUI.applyConfigForGenerator(generatorId, startingModeIsAdvanced);
+
+This ensures that when Simple mode is active, non-essential controls are hidden based on GMGGeneratorConfig, and when Advanced is active, everything is visible.
+
+STEP 5 — VERIFY BEAST/BOSS ROLE RESTRICTION
+Confirm:
+- Only the creature generator includes a “generator-control-role” wrapper around a Role dropdown (beast/boss).
+- No other generator view includes that wrapper.
+- GMGGeneratorConfig.creatures has showRole: true and every other generator config has showRole: false.
+
+Result:
+- Role (beast/boss) appears ONLY in creature Simple mode; no other generator shows that control.
+
+STEP 6 — FINAL UX GOAL
+After these changes:
+- Every major generator view should show:
+  - A Simple/Advanced toggle at the top.
+  - A compact Simple section with a handful of meaningful controls.
+  - An Advanced section with the full “wall of options.”
+- GMGGeneratorConfig + GMGGeneratorUI ensures irrelevant dropdowns are hidden in Simple mode (e.g., System hidden on Names/Quests, Role hidden everywhere except creatures).
+- Underlying generator logic (genre engine, system-specific output) remains untouched.
+
+Implement all changes above across all major generators so that the Simple/Advanced system is fully normalized and every generator participates in the new UX.

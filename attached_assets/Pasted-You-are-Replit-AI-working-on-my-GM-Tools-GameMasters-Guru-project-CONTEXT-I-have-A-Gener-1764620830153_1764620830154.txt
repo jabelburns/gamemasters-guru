@@ -1,0 +1,173 @@
+You are Replit AI working on my GM Tools / GameMasters.Guru project.
+
+CONTEXT:
+I have:
+- A GeneratorContext (systemId, themeId, tagPackIds, etc.).
+- Major generators (NPC, Quest, Encounter, Location, Dungeon) with Simple vs Advanced UI.
+- Simple mode now hides the “wall of options”, but still needs smarter defaults and theme-correct behavior.
+
+GOAL:
+1) Make SIMPLE mode preset-driven and theme-aware:
+   - “Pick a vibe” instead of tweaking lots of knobs.
+   - Each preset automatically sets system/theme/tag packs/danger/etc.
+2) Fix any remaining theme mismatches:
+   - Sci-fi / cyberpunk generators must NOT produce classic fantasy content unless a “cross-genre” flag is on.
+3) Surface a small set of Recommended Tag Packs per theme at the top in Advanced mode, without breaking anything.
+
+======================================================================
+STEP 1 — DEFINE PRESETS THAT MAP TO EXISTING OPTIONS
+======================================================================
+Create a central config file, e.g. src/config/gmgPresets.ts (or equivalent JS module if the project is JS):
+
+export interface GMGSimplePreset {
+  id: string;
+  label: string;        // “Classic Dungeon Crawl”, “Space Opera Crew”
+  description: string;  // Short helper text
+  systemId: string;
+  themeId: string;
+  tagPackIds: string[];
+  defaultDifficulty?: "easy" | "standard" | "hard" | "deadly";
+  defaultDungeonSize?: "tiny" | "small" | "medium" | "large";
+}
+
+Export a small curated list, e.g.:
+
+- CLASSIC_DUNGEON_CRAWL
+- DARK_FANTASY_HORROR
+- SPACE_OPERA_MISSIONS
+- CYBERPUNK_HEIST
+- WEIRD_WEST
+- POST_APOC_SURVIVAL
+
+Populate these using ONLY systemId/themeId/tagPackIds that already exist in your engine. Do not add new systems.
+
+======================================================================
+STEP 2 — SIMPLE MODE → PRESET PICKER
+======================================================================
+In each generator’s Simple mode header, add a “Scenario Preset” dropdown or button row that uses GMGSimplePreset:
+
+- UI: a dropdown or horizontal buttons showing preset.label with a one-line description tooltip.
+- On selection:
+  - Update GeneratorContext.systemId and themeId to match the preset.
+  - Replace current tagPackIds with preset.tagPackIds.
+  - Set any generator-specific defaults (difficulty, dungeon size) if present.
+
+Ensure that when a preset is chosen, Simple mode controls (e.g. “Danger Level”) adjust the same underlying options the Advanced controls would.
+
+======================================================================
+STEP 3 — THEME-AWARE RECOMMENDED TAG PACKS
+======================================================================
+Create a helper map, e.g. in src/config/gmgTagRecommendations.ts:
+
+type ThemeId = string;
+interface TagRecommendation {
+  themeId: ThemeId;
+  recommendedTagPackIds: string[];
+}
+
+Export a mapping from themeId to 3–6 tagPackIds that work best for that theme:
+
+- SCI_FI_FRONTIER → [“ALIEN_WORLDS”, “OUTPOST_COLONIES”, “STARSHIP_CREWS”]
+- CYBERPUNK → [“NEON_STREETS”, “CORPORATE_ESPIONAGE”, “URBAN_DECAY”]
+- DARK_FANTASY → [“ELDRITCH_CORRUPTION”, “RUINED_LANDS”, “DOOM_PROPHECIES”]
+- etc., using IDs you already defined.
+
+In Advanced mode tag pack UI:
+- Add a small “Recommended for this theme” section at the top using this map.
+- Below that, show the full tag pack list as you do now.
+
+Do not alter how tag packs are stored or applied; this is only a visual/UX grouping.
+
+======================================================================
+STEP 4 — FIX THE THEME DETECTION / FANTASY LEAK BUGS
+======================================================================
+In any generator or fallback that checks themeId via substring matches (e.g. `theme.includes('cyber')`), normalize to lowercase first:
+
+const rawTheme = context.themeId || '';
+const theme = rawTheme.toLowerCase();
+const isSciFi  = theme.includes('sci') || theme.includes('space') || theme.includes('cyber');
+const isModern = theme.includes('modern') || theme.includes('horror') || theme.includes('urban');
+
+Use these flags to choose pools:
+
+- If isSciFi:
+  - Use sci-fi species/foes (aliens, drones, marines, AI, etc.).
+  - Use sci-fi dungeon/map dressing (bulkheads, consoles, airlocks).
+- If !isSciFi && !isModern:
+  - Use fantasy-ish content.
+- Optionally add a future allowCrossGenre flag, but for now assume pure: no goblins in sci-fi.
+
+Audit:
+- characterGenerator fallback species/classes.
+- encounter/dungeon generators.
+Replace or guard any hard-coded fantasy lists with theme-aware branches:
+- For sci-fi, pick from sci-fi arrays.
+- For fantasy, pick from fantasy arrays.
+Make sure generic names stay non-IP and generic.
+
+======================================================================
+STEP 5 — SIMPLE MODE CONTROLS FEED PRESETS, NOT RAW IDs
+======================================================================
+In Simple mode for each generator:
+
+- When the user changes “Tone”, “Danger Level”, “Dungeon Size”, etc., do NOT directly flip a dozen tags individually.
+- Instead, adjust a small “simpleOptions” state:
+  {
+    selectedPresetId,
+    tone,
+    danger,
+    size,
+    type
+  }
+
+Then, when calling the generator:
+- Start from the preset (systemId/themeId/tagPackIds).
+- Apply simpleOptions as light modifiers on top (e.g. bump difficulty, add one extra tag).
+
+This keeps Simple mode mental model: “I pick a vibe and tweak a couple sliders,” Advanced stays “I micromanage everything.”
+
+======================================================================
+STEP 6 — VISUAL HIERARCHY
+======================================================================
+For each generator panel:
+
+- In Simple mode:
+  - Show:
+    - Preset selector (prominent).
+    - 2–3 simple controls (tone, danger, environment).
+    - Generate button.
+  - Hide:
+    - Raw lists of system/theme/tag packs.
+
+- In Advanced mode:
+  - Still show Simple section (preset selection + high-level controls) at the top.
+  - Then show:
+    - “System & Theme” section.
+    - “Recommended Tag Packs for this theme” section.
+    - “All Tag Packs” section.
+
+======================================================================
+STEP 7 — QUICK QA
+======================================================================
+Test:
+1) Pick “Space Opera Missions” preset in Simple Encounter generator:
+   - Generate 10 encounters.
+   - Confirm they are sci-fi flavored (no goblins, no medieval stone dungeons).
+2) Pick “Classic Dungeon Crawl” preset in Simple Dungeon generator:
+   - Generate 3–5 times.
+   - Confirm results are fantasy dungeon flavored, not starship corridors.
+3) In Advanced mode:
+   - Theme = SCI_FI_FRONTIER → recommended sci-fi tag packs appear at top.
+   - Theme = DARK_FANTASY → horror/dark fantasy tag packs appear at top.
+
+======================================================================
+CONSTRAINTS
+======================================================================
+- Do NOT remove existing options.
+- Do NOT change generator core logic beyond adding theme checks and preset mappings.
+- Only add:
+  - Simple presets for Simple mode.
+  - Recommended tag pack grouping.
+  - Fixed theme detection logic to prevent fantasy-in-sci-fi leaks.
+
+Implement all steps above so Simple mode becomes preset-driven and theme-correct, while Advanced still exposes the full power for expert users.

@@ -1,0 +1,174 @@
+You are Replit AI working on the GameMasters.guru project:
+https://snap-beast-kit-jabelburns.replit.app
+
+GOAL:
+Perform a full sanity test and cleanup pass across the entire site:
+- Test ALL navigation links and click-through paths.
+- Test ALL “Generate” buttons in every tool.
+- Add missing error handling to frontend fetch calls.
+- Clean up obvious JS/HTML issues without changing core functionality.
+- Ensure the site loads cleanly, runs with no unhandled errors, and every major action has a visible user response.
+- DO NOT alter or remove major features or modify core generator logic.
+
+====================================================================
+STEP 1 – Validate Navigation & Section IDs
+====================================================================
+1. Scan all navigation links, including:
+   - Top-level nav (Home, Campaigns, Create ▼, Encounter Runner, Assistant, etc.)
+   - All dropdown entries under “Create ▼”
+   - Any footer or internal shortcut links
+
+2. For each link:
+   - Confirm the `href="#something"` target ID exists.
+   - If the target ID is missing:
+     - Add the correct id to the matching section, OR
+     - Insert a placeholder `<section id="missing-id">Coming soon</section>` if needed.
+
+3. Ensure:
+   - No duplicate IDs
+   - No broken smooth-scrolling code
+   - No JS errors like “targetEl is null” when clicking any nav item
+
+====================================================================
+STEP 2 – Test ALL Generator Buttons
+====================================================================
+Identify EVERY generator or action button, including:
+- Creatures / NPCs
+- Items
+- Dungeons
+- Loot
+- Quests
+- Puzzles
+- Chaos Button
+- NPC Web
+- Encounter Pack
+- Town / Hub
+- Full Quest
+- Creature Template
+- d100 Table
+- Faction
+- Magic Shop
+- Dungeon Room
+- Boss Creator
+- Map Sketch
+- Spell Builder
+- Calendar / Timeline
+- Tavern / Inn
+- Any Campaign Hub “Save to Campaign” buttons
+- Any Encounter Runner buttons
+- Any Campaign Assistant send button
+
+For EACH button:
+1. Ensure click handler exists and is error-free.
+2. Add try/catch wrappers around async actions.
+3. Add user-facing status messages:
+   - “Generating…” when request begins
+   - “Done.” when successful
+   - “Error: Something went wrong.” on failure
+4. Disable the button during the fetch to prevent duplicate submissions.
+
+====================================================================
+STEP 3 – Add Error Handling to ALL Fetch Calls
+====================================================================
+For every `fetch(` in the code:
+- Wrap in try/catch
+- Check `if (!res.ok)` and show a friendly error message
+- Log details to console for debugging
+
+Example pattern:
+
+try {
+  btn.disabled = true;
+  status.textContent = "Generating...";
+  const res = await fetch(url, options);
+  if (!res.ok) {
+    status.textContent = "Error: Server returned " + res.status;
+    console.error(await res.text());
+    return;
+  }
+  const data = await res.json();
+  render(data);
+  status.textContent = "Done.";
+} catch (err) {
+  status.textContent = "Error: Something went wrong.";
+  console.error(err);
+} finally {
+  btn.disabled = false;
+}
+
+Apply this uniformly to:
+- All generators
+- Campaign save/load actions
+- Assistant chat send
+- Encounter runner backend calls (if any)
+
+====================================================================
+STEP 4 – Cleanup Pass (Low-Impact Only)
+====================================================================
+Make the following safe improvements without altering behavior:
+
+1. Remove:
+   - Clearly unused scripts
+   - Dead commented-out code blocks
+   - Unused variables that trigger console warnings
+
+2. Fix:
+   - Missing IDs used by JS (`document.getElementById("...")`)
+   - Missing / mismatched `<label for="...">` attributes
+   - Minor layout breaks (text spilling, zero-width containers)
+   - Badly nested tags (<div> inside <p>, etc.)
+
+3. Ensure each result area has:
+   - A visible container
+   - A default placeholder (“No results yet”)
+
+4. Ensure console is free of:
+   - “Uncaught TypeError”
+   - “Cannot read properties of null”
+   - 404s to missing images/scripts
+   - Missing endpoint fetch attempts
+
+====================================================================
+STEP 5 – Backend Sanity Check
+====================================================================
+For all `/api/...` endpoints:
+- Ensure every route returns valid JSON
+- Add basic 400 / 500 error handling
+- Keep all existing endpoint names the same
+- Do NOT interfere with model prompts or generator logic
+- Add guard clauses for missing fields
+
+Example:
+if (!body) return res.status(400).json({error:"Missing request body"});
+
+====================================================================
+STEP 6 – Performance & UX Sanity
+====================================================================
+- Ensure large results wrap or scroll gracefully
+- Ensure mobile layout does not break from overly wide content
+- Ensure no repeating timers or accidental infinite loops
+- Keep all buttons visually consistent (“Generate”, “Save”, etc.)
+- Ensure disabled buttons visually look disabled
+
+====================================================================
+STEP 7 – DO NOT CHANGE CORE FEATURES
+====================================================================
+- DO NOT delete or rename any section
+- DO NOT modify generator prompt text
+- DO NOT restructure backend logic
+- DO NOT remove existing functionality
+- Only fix broken links, missing handlers, JS errors, and basic UI inconsistencies
+
+====================================================================
+FINAL CHECKLIST
+====================================================================
+When you finish, the app should:
+- Load with ZERO console errors
+- Navigate cleanly to every section
+- Have every button click without throwing errors
+- Give visible “Generating…” and “Error” messages
+- Never silently fail
+- Have no missing element references
+- Be stable enough for ongoing development
+
+Execute these steps now.

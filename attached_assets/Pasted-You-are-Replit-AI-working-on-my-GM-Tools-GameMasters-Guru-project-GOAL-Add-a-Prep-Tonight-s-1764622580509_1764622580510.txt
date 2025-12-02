@@ -1,0 +1,156 @@
+You are Replit AI working on my GM Tools / GameMasters.Guru project.
+
+GOAL:
+Add a “Prep Tonight’s Session” feature that uses the existing generators, presets, and Simple/Advanced context to auto-generate a small, coherent SESSION KIT:
+
+- 3–5 NPCs
+- 2–3 encounters
+- 1–2 key locations
+- Optional: 1–2 quests / front-style problems
+
+Everything should:
+- Use the current campaign’s GeneratorContext (system, theme, presets, tag packs).
+- Be pinned automatically in the GM Screen for quick access.
+- Be tagged as “Session Prep” so they’re easy to find.
+- Require as few clicks as possible.
+
+NO new systems or rules. Just orchestration of what already exists.
+
+======================================================================
+STEP 1 — DEFINE A SESSION PREP CONFIG
+======================================================================
+Create a small config module, e.g. src/config/sessionPrep.ts:
+
+export interface SessionPrepConfig {
+  id: string;
+  label: string;       // “Standard Session Kit”, “Combat Heavy”, “Social Heavy”
+  description: string;
+  npcCount: number;
+  encounterCount: number;
+  locationCount: number;
+  questCount: number;
+}
+
+Export at least:
+- STANDARD_SESSION (3 NPCs, 2 Encounters, 2 Locations, 1 Quest)
+- COMBAT_HEAVY (2 NPCs, 3 Encounters, 1 Location, 0–1 Quest)
+- SOCIAL_HEAVY (5 NPCs, 1 Encounter, 2 Locations, 2 Quests)
+
+This config just specifies how many of each generator to call.
+
+======================================================================
+STEP 2 — ADD A “PREP SESSION” ENTRY POINT IN THE GM SCREEN
+======================================================================
+In the GM Screen (SessionDashboard or equivalent):
+
+- Add a new button or small panel near the top: “Prep Tonight’s Session”.
+- On click, open a small modal or drawer with:
+  - A dropdown to choose SessionPrepConfig (Standard, Combat Heavy, Social Heavy).
+  - A short summary of what will be generated.
+  - A “Prep Now” button.
+
+The modal should indicate it will:
+- Use current preset/theme/context.
+- Generate content and auto-pin it.
+
+======================================================================
+STEP 3 — IMPLEMENT A SESSION PREP ORCHESTRATOR
+======================================================================
+Create a function/module, e.g. src/services/sessionPrepService.ts:
+
+export async function runSessionPrep(config: SessionPrepConfig, context: GeneratorContext): Promise<SessionEntry[]> {
+  // 1) For each NPC to generate, call your existing NPC generator with the given context.
+  // 2) Same for Encounters, Locations, Quests.
+  // 3) Attach a tag like "session_prep" or a boolean flag on each generated entry.
+  // 4) Return the list of new SessionEntries.
+}
+
+Constraints:
+- Use the SAME generator functions used by the UI (no new APIs).
+- Respect presets + Simple-mode context (system/theme/tag packs) that are currently active.
+- Add a tag string, e.g. result.tags.push("session_prep"), to each created entry.
+
+======================================================================
+STEP 4 — AUTO-PIN AND FOCUS GENERATED CONTENT
+======================================================================
+In the GM Screen logic after runSessionPrep() completes:
+
+- For each generated SessionEntry:
+  - Add it to the current session log/history as normal.
+  - Auto-pin it using the existing pin mechanism.
+- Optionally:
+  - Focus the first new quest or main location in the detail pane.
+- Show a small toast or notice:
+  - “Session kit created: 3 NPCs, 2 encounters, 2 locations, 1 quest pinned.”
+
+Ensure this respects your existing pinned ordering system (e.g. new pinned items go to top or bottom consistently).
+
+======================================================================
+STEP 5 — SESSION PREP FILTER IN THE SESSION LOG
+======================================================================
+In the Session Log filters:
+
+- Add a simple toggle/filter: [ ] Show only Session Prep
+- When enabled:
+  - Filter entries where tags include "session_prep".
+
+This makes it easy to find the prepped kit later in a long campaign log.
+
+======================================================================
+STEP 6 — MAKE PREP USE PRESETS BY DEFAULT
+======================================================================
+When “Prep Tonight’s Session” opens:
+
+- Default to using the currently selected Simple-mode preset (system/theme/tagPackIds).
+- If no preset is selected, use a safe fallback:
+  - If theme/system is set: build a “dynamic preset” from those.
+  - Else, show a short message: “Pick a preset or theme first” and disable the button.
+
+When calling runSessionPrep():
+- Build a full GeneratorContext from:
+  - Current campaign/system/theme.
+  - Current Simple-mode preset.
+  - Any Simple controls (tone, danger, dungeon size).
+- Pass this same context to NPC, Encounter, Location, Quest generators so the kit feels coherent.
+
+======================================================================
+STEP 7 — VISUAL SUMMARY OF PREP RESULTS
+======================================================================
+After running session prep:
+
+- Add a small “Session Kit” area on the GM Screen (could be above Pinned or integrated into it) showing:
+
+  Session Kit (Today)
+  - NPCs: [Name1], [Name2], [Name3]
+  - Encounters: [Name1], [Name2]
+  - Locations: [Name1], [Name2]
+  - Quests: [Name1]
+
+Clicking any name focuses the entry in the detail pane. This summary should just be a view over pinned + session_prep-tagged entries (no new data model).
+
+======================================================================
+STEP 8 — TEST SCENARIOS
+======================================================================
+Test Standard Session kit with:
+- Dark Fantasy preset → NPCs/encounters/locations/quests all dark fantasy.
+- Space Opera preset → all sci-fi, no goblins/medieval dungeons.
+- Cyberpunk preset → urban/corporate tone.
+
+Check:
+- All generated entries appear in Session Log.
+- All are pinned.
+- “Session Prep only” filter works.
+- Removing “session_prep” tag (optional) hides them from that filter but not from the log.
+
+======================================================================
+CONSTRAINTS
+======================================================================
+- Do NOT modify the core generators beyond adding tags or metadata.
+- Do NOT add new systems or rules.
+- Only add:
+  - SessionPrepConfig
+  - A “Prep Tonight’s Session” UI
+  - A small orchestrator that calls existing generators and auto-pins results
+  - A session_prep tag and filter.
+
+Implement this “Prep Tonight’s Session” flow so a GM can go from zero to ready with one button, using the generators and presets we already have.

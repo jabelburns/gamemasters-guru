@@ -1,0 +1,185 @@
+You are Replit AI working on the project behind https://snap-beast-kit-jabelburns.replit.app (GameMasters.guru BETA v1.24).
+
+This app is an AI toolbox for game masters with SIX main generators:
+- NPC Designer (photo → creature, with D&D 5e SRD / PF2e stat blocks and PDF/VTT output)
+- Item Generator
+- Dungeon Generator
+- Loot Generator
+- Quest Generator
+- Puzzle Generator
+
+It also has a Library section:
+- All Collections, My Creatures, My Items, My Dungeons, My Loot, My Quests, My Puzzles
+
+And an Info / System & Legal Information section.
+
+KEEP the existing stack, backend routes, and data model. Focus on front-end UX, UI polish, and small JS improvements only.
+
+GOALS
+1) Make the homepage hero and tool overview more compelling and easier to scan.
+2) Make navigation between the six tools and the library smoother (less scrolling, clear jumps).
+3) Add clear loading / “Generating…” feedback for each generator button.
+4) Improve mobile responsiveness and reduce visual clutter from very long single-page scroll.
+5) Keep all existing text about SRD/legal info, but tuck it into a collapsible area.
+
+--------------------------------
+STEP 1 – Add anchors/IDs and improve “Open Tool” buttons
+--------------------------------
+The main HTML currently has headings like:
+
+# AI Toolbox for Game Masters
+## Generator Tools
+### NPC Designer
+### Item Generator
+### Dungeon Generator
+### Loot Generator
+### Quest Generator
+### Puzzle Generator
+
+And later, generator sections like:
+
+# NPC Designer – Turn Photos into Creatures
+# Item Generator
+# Dungeon Generator
+# Loot Generator
+# Quest Generator
+# Puzzle Generator
+
+Do the following:
+
+1. Wrap each generator section in a container with a unique ID, for example:
+   - <section id="npc-generator">…</section>
+   - <section id="item-generator">…</section>
+   - <section id="dungeon-generator">…</section>
+   - <section id="loot-generator">…</section>
+   - <section id="quest-generator">…</section>
+   - <section id="puzzle-generator">…</section>
+
+2. Update each “Open X Tool” button under the “Generator Tools” list near the top so that they:
+   - Use anchor links to scroll to the correct section (e.g. href="#npc-generator").
+   - Have a consistent class / styling for primary buttons.
+
+3. Add a “Back to Tools” link or button at the bottom of each generator section that scrolls back to the Generator Tools list at the top (e.g. href="#generator-tools" on a container around that list).
+
+--------------------------------
+STEP 2 – Make the Generator Tools section a responsive grid
+--------------------------------
+In the “## Generator Tools” section that currently lists:
+
+- NPC Designer
+- Item Generator
+- Dungeon Generator
+- Loot Generator
+- Quest Generator
+- Puzzle Generator
+
+Convert this into a responsive grid of six “cards”:
+
+Each card should include:
+- An icon or emoji (you can reuse the existing emojis like ⚔️, ✨, etc.).
+- The tool name (e.g., “NPC Designer”).
+- A one-sentence description (reuse the current text, cleaned up).
+- An “Open Tool” button that anchors to the corresponding section.
+
+Make sure:
+- On desktop, cards show in 3 columns.
+- On tablet, 2 columns.
+- On small mobile, 1 column.
+Use the existing CSS style approach used in the project (don’t add a new framework; adapt to what’s already here).
+
+--------------------------------
+STEP 3 – Improve the hero section at the top
+--------------------------------
+In the top “AI Toolbox for Game Masters” section:
+
+1. Keep the existing heading and tagline:
+   - “AI Toolbox for Game Masters”
+   - “Turn photos into creatures, auto-build dungeons, generate loot, quests, and puzzles for D&D 5e (SRD) and Pathfinder 2e.”
+
+2. Immediately underneath, add:
+   - A short 3-bullet “You can do here” list, e.g.:
+     - “Forge monsters and NPCs from photos.”
+     - “Auto-build dungeons, puzzles, and quests around your party.”
+     - “Save everything in your Library for later sessions.”
+
+3. Add two clear hero buttons:
+   - “Forge a Creature” → scrolls to #npc-generator
+   - “Open My Library” → scrolls to the Library section
+
+Make sure these hero buttons are visually prominent and consistent with the style of “Open Tool” buttons.
+
+--------------------------------
+STEP 4 – Add client-side loading states to all generator buttons
+--------------------------------
+For each generator section, there is a main action button:
+- NPC Designer: “Forge Creature”
+- Item Generator: “Generate Magic Item”
+- Dungeon Generator: “Generate Dungeon”
+- Loot Generator: “Generate Loot”
+- Quest Generator: “Generate Quest”
+- Puzzle Generator: “Generate Puzzle”
+
+Right now the UX only shows “No X yet. Hit ‘Generate’ to begin.”
+
+Implement a generic JS pattern that:
+
+1. On click of any of these buttons:
+   - Disables the button.
+   - Changes the button label to “Generating…” (or similar).
+   - Shows a small inline spinner or status text next to the result area like “Working on your [creature/item/dungeon/loot/quest/puzzle]…”
+
+2. When the API call / generation completes and the result is inserted into the page:
+   - Re-enable the button.
+   - Restore the original label (“Forge Creature”, etc.).
+   - Hide the spinner / status.
+
+3. If an error occurs (failed fetch, etc.):
+   - Re-enable the button.
+   - Show an error message in the result area: “Something went wrong generating your [type]. Please try again.”
+
+Important:
+- Hook into the *existing* JS code path that triggers the backend; do NOT change API endpoints or add new ones.
+- Keep this logic DRY: you can create a helper function that accepts the button element and result container element.
+
+--------------------------------
+STEP 5 – Make System & Legal Info collapsible
+--------------------------------
+At the moment “System & Legal Information” appears as a long static section.
+
+Change it to:
+
+1. A small heading or card titled “System & Legal Info (D&D 5e SRD / PF2e)” with a “Show details” / “Hide details” toggle.
+
+2. Keep the content exactly the same (Supported Systems, Not Affiliated, Edition Scope, Generated Content), but hide it by default on page load and show it when the toggle is active.
+
+3. Make sure the content is still accessible to screen readers (use proper aria-expanded, aria-controls attributes).
+
+--------------------------------
+STEP 6 – Improve mobile responsiveness and reduce scroll fatigue
+--------------------------------
+1. Review the layout on narrow screens:
+   - Ensure nav (“Create ▼”, “Library ▼”, “Info”) is easy to tap.
+   - Ensure fonts and spacing are not too small.
+   - Make the generator forms vertically spaced and clearly separated.
+
+2. Where possible:
+   - Compress vertical whitespace between sections without making it cramped.
+   - Ensure large dropdowns and radio groups wrap cleanly on narrow screens.
+
+3. Verify that:
+   - The “Generator Tools” card grid collapses nicely to a single column.
+   - The Library section cards (“My Creatures”, “My Items”, etc.) also behave as a simple stacked layout on mobile.
+
+--------------------------------
+STEP 7 – Keep everything else intact
+--------------------------------
+- Do NOT change or remove any references to “D&D 5e (SRD)” or “Pathfinder 2e.”
+- Do NOT change any backend endpoints, function signatures, or core logic for generation.
+- Do NOT remove the existing Library sections; just add navigational anchors and improve layout/UX.
+- Maintain the “GameMasters.guru BETA v1.24” text in the header.
+
+Once done, clean up any redundant CSS/JS only if it’s clearly unused, and ensure the entire app still works end-to-end:
+- Each generator still generates.
+- Library still loads items.
+- Anchors and scrolling behave correctly.
+- App is usable on desktop and mobile.

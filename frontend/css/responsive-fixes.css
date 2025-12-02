@@ -1,0 +1,832 @@
+/* =====================================================
+   GMG Responsive Design Fixes
+   Addresses: Menu cutoff, Modal sizing, Large screen scaling
+   ===================================================== */
+
+/* =====================================================
+   1. TOP MENU / HEADER RESPONSIVE FIXES
+   ===================================================== */
+
+/* Desktop nav - no scrolling, fixed layout */
+.nav-desktop {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+/* Nav links compact styling */
+.nav-desktop .nav-link {
+  font-size: 0.875rem;
+  padding: 0.5rem 0.625rem;
+  white-space: nowrap;
+}
+
+.nav-desktop .nav-link.nav-link-highlight {
+  padding: 0.4rem 0.75rem;
+}
+
+.nav-desktop .account-btn {
+  padding: 0.5rem;
+}
+
+/* Show hamburger on smaller screens */
+@media (max-width: 900px) {
+  .hamburger {
+    display: flex !important;
+  }
+  
+  .nav-desktop {
+    display: none !important;
+  }
+}
+
+/* Show desktop nav only on larger screens */
+@media (min-width: 901px) {
+  .hamburger {
+    display: none !important;
+  }
+  
+  .nav-desktop {
+    display: flex !important;
+  }
+  
+  .site-logo-beta {
+    display: inline-block;
+  }
+}
+
+/* =====================================================
+   2. MODAL / POPUP RESPONSIVE FIXES
+   ===================================================== */
+
+/* Base modal responsiveness */
+.modal {
+  width: min(500px, 92vw);
+  max-width: 92vw;
+  max-height: calc(100vh - 2rem);
+  margin: 1rem;
+}
+
+.modal-body {
+  max-height: calc(100vh - 180px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.modal-sm {
+  width: min(400px, 92vw);
+}
+
+.modal-lg {
+  width: min(700px, 92vw);
+}
+
+.modal-xl {
+  width: min(900px, 92vw);
+}
+
+.modal-full {
+  width: calc(100vw - 2rem);
+  max-width: calc(100vw - 2rem);
+  max-height: calc(100vh - 2rem);
+}
+
+/* Onboarding modal responsive fixes */
+#onboardingModal .modal,
+.onboarding-modal-card {
+  width: min(480px, 90vw) !important;
+  max-width: 90vw !important;
+  max-height: calc(100vh - 4rem);
+  margin: auto;
+}
+
+.onboarding-modal-card {
+  padding: clamp(1rem, 4vw, 2rem);
+}
+
+.onboarding-features {
+  padding: clamp(0.75rem, 3vw, 1.5rem);
+}
+
+.onboarding-feature {
+  padding: clamp(0.5rem, 2vw, 0.75rem);
+  font-size: clamp(0.8125rem, 2.5vw, 0.9375rem);
+}
+
+/* Welcome/onboarding modal mascot */
+.onboarding-modal-card .modal-mascot,
+.onboarding-mascot {
+  max-width: min(120px, 25vw);
+  height: auto;
+}
+
+/* Genre Engine modals */
+.genre-engine-modal,
+.world-seed-modal {
+  width: min(600px, 92vw) !important;
+  max-width: 92vw;
+}
+
+/* QR Code modal */
+.qr-modal,
+#qrCodeModal {
+  width: min(400px, 90vw);
+}
+
+/* Small screen modal adjustments */
+@media (max-width: 480px) {
+  .modal {
+    width: calc(100vw - 1rem);
+    max-width: calc(100vw - 1rem);
+    margin: 0.5rem;
+    border-radius: 0.75rem;
+  }
+  
+  .modal-header {
+    padding: 0.75rem 1rem;
+  }
+  
+  .modal-title {
+    font-size: 1.125rem;
+  }
+  
+  .modal-body {
+    padding: 1rem;
+    max-height: calc(100vh - 160px);
+  }
+  
+  .modal-footer {
+    padding: 0.75rem 1rem;
+    flex-wrap: wrap;
+  }
+  
+  .modal-footer .btn {
+    flex: 1;
+    min-width: 100px;
+  }
+  
+  .onboarding-modal-card {
+    padding: 1rem;
+  }
+  
+  .onboarding-modal-card h2 {
+    font-size: 1.25rem;
+  }
+}
+
+/* =====================================================
+   3. LARGE SCREEN SCALING
+   Using !important to override inline styles that load after this file
+   ===================================================== */
+
+/* Fluid typography for body - !important needed to override inline :root */
+html {
+  font-size: clamp(16px, 1vw + 12px, 18px) !important;
+}
+
+/* Increase container widths on large screens */
+@media (min-width: 1280px) {
+  .app {
+    max-width: 1100px !important;
+  }
+  
+  .container {
+    max-width: 1300px !important;
+  }
+  
+  .container-xl {
+    max-width: 1400px !important;
+  }
+}
+
+@media (min-width: 1536px) {
+  .app {
+    max-width: 1280px !important;
+  }
+  
+  .container {
+    max-width: 1500px !important;
+  }
+  
+  .container-xl {
+    max-width: 1600px !important;
+  }
+  
+  .container-2xl {
+    max-width: 1800px !important;
+  }
+  
+  /* Slightly larger text on ultrawide */
+  html {
+    font-size: clamp(16px, 0.9vw + 10px, 19px) !important;
+  }
+}
+
+@media (min-width: 1920px) {
+  .app {
+    max-width: 1400px !important;
+  }
+  
+  .container {
+    max-width: 1600px !important;
+  }
+  
+  /* Increase card padding on very large screens */
+  .card {
+    padding: 2.5rem !important;
+  }
+  
+  /* Larger headings on ultrawide */
+  h1 {
+    font-size: 2.5rem !important;
+  }
+  
+  h2 {
+    font-size: 1.5rem !important;
+  }
+}
+
+/* 2-column and 3-column layouts on large screens */
+@media (min-width: 1280px) {
+  .layout-3col {
+    grid-template-columns: 340px 1fr 380px !important;
+  }
+  
+  .layout-2col {
+    grid-template-columns: 340px 1fr !important;
+  }
+}
+
+@media (min-width: 1536px) {
+  .layout-3col {
+    grid-template-columns: 380px 1fr 420px !important;
+  }
+  
+  .layout-2col {
+    grid-template-columns: 380px 1fr !important;
+  }
+}
+
+/* Hero section scaling */
+@media (min-width: 1280px) {
+  .hero-title {
+    font-size: 3.25rem !important;
+  }
+  
+  .hero-subtitle {
+    font-size: 1.25rem !important;
+    max-width: 700px !important;
+  }
+}
+
+@media (min-width: 1536px) {
+  .hero-title {
+    font-size: 3.75rem !important;
+  }
+  
+  .hero-subtitle {
+    font-size: 1.375rem !important;
+    max-width: 800px !important;
+  }
+}
+
+/* Tools grid scaling on large screens */
+@media (min-width: 1280px) {
+  .tools-grid {
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 1.5rem !important;
+  }
+}
+
+@media (min-width: 1536px) {
+  .tools-grid {
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 1.75rem !important;
+  }
+}
+
+/* Form elements scaling */
+@media (min-width: 1280px) {
+  input[type="file"],
+  select,
+  .input-field,
+  textarea {
+    font-size: 1rem !important;
+    padding: 0.875rem 1rem !important;
+  }
+  
+  .btn {
+    padding: 0.75rem 1.5rem !important;
+    font-size: 1rem !important;
+  }
+  
+  .btn-lg {
+    padding: 1rem 2rem !important;
+    font-size: 1.125rem !important;
+  }
+}
+
+/* Session dashboard / GM Screen scaling */
+@media (min-width: 1280px) {
+  .session-dashboard {
+    max-width: 1400px !important;
+  }
+}
+
+@media (min-width: 1536px) {
+  .session-dashboard {
+    max-width: 1600px !important;
+  }
+}
+
+/* =====================================================
+   4. ADDITIONAL MOBILE POLISH
+   ===================================================== */
+
+/* Ensure touch-friendly tap targets */
+@media (max-width: 767px) {
+  .nav-mobile-link {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+  
+  .btn, button {
+    min-height: 44px;
+  }
+  
+  /* Stack form buttons on mobile */
+  .form-actions,
+  .button-group {
+    flex-direction: column;
+  }
+  
+  .form-actions .btn,
+  .button-group .btn {
+    width: 100%;
+  }
+}
+
+/* Mobile nav adjustments for new breakpoint */
+@media (max-width: 1100px) {
+  .nav-mobile {
+    bottom: 70px;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1100px) {
+  .nav-mobile {
+    bottom: 0;
+  }
+  
+  body {
+    padding-bottom: 0;
+  }
+}
+
+/* Ensure scroll areas work properly on all devices */
+.scroll-area {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+/* =====================================================
+   5. THEME-AWARE FORM CONTROLS FIX
+   Override inline styles that use hardcoded dark colors
+   ===================================================== */
+
+/* Force all select elements to use theme colors, overriding inline styles */
+select,
+.input-field,
+input[type="text"],
+input[type="email"],
+input[type="number"],
+input[type="password"],
+input[type="search"],
+input[type="url"],
+textarea {
+  background: var(--color-surface) !important;
+  color: var(--color-text) !important;
+  border-color: var(--color-border) !important;
+}
+
+/* Dropdown options need theme colors too */
+select option {
+  background: var(--color-surface) !important;
+  color: var(--color-text) !important;
+}
+
+/* Focus states use theme colors */
+select:focus,
+.input-field:focus,
+input:focus,
+textarea:focus {
+  border-color: var(--color-primary) !important;
+  outline-color: var(--color-primary) !important;
+}
+
+/* Placeholder text */
+::placeholder {
+  color: var(--color-muted) !important;
+  opacity: 0.7;
+}
+
+/* Hero theme selector needs fixing too */
+.hero-theme-selector select {
+  background: var(--color-surface) !important;
+  color: var(--color-text) !important;
+  border-color: var(--color-border) !important;
+}
+
+/* Chat mode selector in header */
+#chatModeSelector {
+  background: var(--color-surface) !important;
+  color: var(--color-text) !important;
+  border-color: var(--color-border) !important;
+}
+
+/* Dropdown menus that may have dark backgrounds */
+.dropdown-menu,
+.dropdown-content,
+.menu-dropdown,
+.select-menu,
+.autocomplete-dropdown {
+  background: var(--color-surface) !important;
+  color: var(--color-text) !important;
+  border-color: var(--color-border) !important;
+}
+
+.dropdown-item,
+.dropdown-option,
+.menu-item {
+  background: transparent !important;
+  color: var(--color-text) !important;
+}
+
+.dropdown-item:hover,
+.dropdown-option:hover,
+.menu-item:hover {
+  background: var(--color-surface-elevated) !important;
+}
+
+/* Form field container backgrounds */
+.form-group,
+.form-field,
+.input-group {
+  background: transparent;
+}
+
+/* Genre engine controls */
+.genre-engine-modal select,
+.world-seed-modal select,
+.genre-controls select {
+  background: var(--color-surface) !important;
+  color: var(--color-text) !important;
+  border-color: var(--color-border) !important;
+}
+
+/* Campaign and system dropdowns */
+.campaign-dropdown,
+#campaignSystem,
+#campaignTheme,
+#encounterSystem,
+#encounterCampaign,
+#participantType,
+#newChatMode,
+#newChatCampaign {
+  background: var(--color-surface) !important;
+  color: var(--color-text) !important;
+  border-color: var(--color-border) !important;
+}
+
+/* VTT and edit modal controls */
+#vttTokenSize,
+#edit-rarity {
+  background: var(--color-surface) !important;
+  color: var(--color-text) !important;
+  border-color: var(--color-border) !important;
+}
+
+/* =====================================================
+   Campaign Manager Theme Fixes
+   Override hardcoded dark backgrounds with theme-aware colors
+   ===================================================== */
+
+/* Main panels */
+.cm-campaigns-panel,
+.cm-detail-panel {
+  background: var(--color-surface) !important;
+  border-color: var(--color-border) !important;
+}
+
+/* Panel headers */
+.cm-panel-header {
+  background: var(--color-surface-elevated) !important;
+  border-color: var(--color-border) !important;
+}
+
+.cm-panel-header h3 {
+  color: var(--color-text) !important;
+}
+
+/* Session bar */
+.cm-session-bar {
+  background: var(--color-surface-elevated) !important;
+  border-color: var(--color-border) !important;
+}
+
+/* Empty detail section */
+.cm-empty-detail {
+  color: var(--color-muted) !important;
+}
+
+.cm-empty-detail h3 {
+  color: var(--color-text) !important;
+}
+
+/* Campaign items */
+.cm-campaign-item {
+  background: var(--color-surface-elevated) !important;
+}
+
+.cm-campaign-name {
+  color: var(--color-text) !important;
+}
+
+.cm-campaign-stats {
+  color: var(--color-muted) !important;
+}
+
+/* Detail section */
+.cm-detail-title h3 {
+  color: var(--color-text) !important;
+}
+
+.cm-detail-info {
+  background: var(--color-surface-elevated) !important;
+}
+
+.cm-info-label {
+  color: var(--color-muted) !important;
+}
+
+.cm-info-value {
+  color: var(--color-text) !important;
+}
+
+/* History entries */
+.cm-history-entry {
+  background: var(--color-surface-elevated) !important;
+  border-color: var(--color-border) !important;
+}
+
+.cm-entry-label {
+  color: var(--color-text) !important;
+}
+
+.cm-entry-meta {
+  color: var(--color-muted) !important;
+}
+
+/* Modal content */
+.cm-modal-content {
+  background: var(--color-surface) !important;
+  border-color: var(--color-border) !important;
+}
+
+.cm-modal-header {
+  background: var(--color-surface-elevated) !important;
+  border-color: var(--color-border) !important;
+}
+
+.cm-modal-header h3 {
+  color: var(--color-text) !important;
+}
+
+/* Form inputs in campaign manager */
+.cm-form-group input,
+.cm-form-group select,
+.cm-form-group textarea {
+  background: var(--color-surface) !important;
+  color: var(--color-text) !important;
+  border-color: var(--color-border) !important;
+}
+
+.cm-form-group label {
+  color: var(--color-text) !important;
+}
+
+.cm-form-group small {
+  color: var(--color-muted) !important;
+}
+
+/* History filters */
+.cm-history-filters select {
+  background: var(--color-surface) !important;
+  color: var(--color-text) !important;
+  border-color: var(--color-border) !important;
+}
+
+/* Cloud sync section */
+.cloud-sync-section {
+  background: var(--color-surface-elevated) !important;
+  border-color: var(--color-border) !important;
+}
+
+.cloud-sync-section h3 {
+  color: var(--color-text) !important;
+}
+
+/* Quick actions section */
+.cm-quick-actions {
+  background: var(--color-surface-elevated) !important;
+  border-color: var(--color-border) !important;
+}
+
+.cm-quick-actions-header h4 {
+  color: var(--color-primary) !important;
+}
+
+.cm-quick-actions-hint {
+  color: var(--color-muted) !important;
+}
+
+.cm-quick-btn {
+  background: var(--color-surface) !important;
+  border-color: var(--color-border) !important;
+  color: var(--color-text) !important;
+}
+
+.cm-quick-btn:hover {
+  background: var(--color-surface-elevated) !important;
+  border-color: var(--color-primary) !important;
+}
+
+/* Pinned items */
+.cm-pinned-group {
+  background: var(--color-surface-elevated) !important;
+  border-color: var(--color-border) !important;
+}
+
+.cm-pinned-item {
+  background: var(--color-surface) !important;
+}
+
+.cm-pinned-item:hover {
+  background: var(--color-surface-elevated) !important;
+}
+
+.cm-pinned-label {
+  color: var(--color-text) !important;
+}
+
+/* Welcome banner */
+.cm-welcome-banner {
+  background: var(--color-surface-elevated) !important;
+  border-color: var(--color-border) !important;
+}
+
+.cm-welcome-content h3 {
+  color: var(--color-primary) !important;
+}
+
+.cm-welcome-content p {
+  color: var(--color-muted) !important;
+}
+
+/* Wizard styles */
+.wizard-step-header h4 {
+  color: var(--color-text) !important;
+}
+
+.wizard-step-header p {
+  color: var(--color-muted) !important;
+}
+
+.wizard-preset-card {
+  background: var(--color-surface-elevated) !important;
+  border-color: var(--color-border) !important;
+}
+
+.wizard-preset-card:hover {
+  background: var(--color-surface) !important;
+}
+
+.wizard-preset-label {
+  color: var(--color-text) !important;
+}
+
+.wizard-preset-desc {
+  color: var(--color-muted) !important;
+}
+
+.wizard-summary {
+  background: var(--color-surface-elevated) !important;
+}
+
+.wizard-summary-label {
+  color: var(--color-muted) !important;
+}
+
+.wizard-summary-value {
+  color: var(--color-text) !important;
+}
+
+.wizard-what-creates {
+  background: var(--color-surface-elevated) !important;
+  border-color: var(--color-border) !important;
+}
+
+.wizard-what-creates ul {
+  color: var(--color-text) !important;
+}
+
+/* GM Notes section */
+.cm-gm-notes-section {
+  background: var(--color-surface-elevated) !important;
+  border-color: var(--color-border) !important;
+}
+
+.cm-gm-notes-input {
+  background: var(--color-surface) !important;
+  color: var(--color-text) !important;
+  border-color: var(--color-border) !important;
+}
+
+/* Active and pinned states - override dark rgba backgrounds */
+.cm-campaign-item.active {
+  background: var(--color-surface-elevated) !important;
+  border-color: var(--color-primary) !important;
+}
+
+.cm-history-entry.pinned {
+  background: var(--color-surface-elevated) !important;
+  border-color: var(--color-primary) !important;
+}
+
+/* D20 logo icon styling for theme awareness */
+.d20-icon {
+  color: var(--color-primary) !important;
+}
+
+.cm-welcome-icon,
+.cm-empty-icon {
+  color: var(--color-primary) !important;
+}
+
+/* Ensure empty states use theme colors */
+.cm-empty {
+  color: var(--color-muted) !important;
+}
+
+/* Session Dashboard no-campaign icon */
+.no-campaign-icon {
+  color: var(--color-muted) !important;
+}
+
+/* Entry result pre blocks */
+.cm-entry-result pre {
+  background: var(--color-surface-elevated) !important;
+  color: var(--color-text) !important;
+}
+
+/* Wizard tagpacks list */
+.wizard-tagpacks-list {
+  background: var(--color-surface-elevated) !important;
+}
+
+/* Button overrides for campaign manager */
+.campaign-manager .btn-secondary {
+  background: var(--color-surface-elevated) !important;
+  color: var(--color-text) !important;
+  border-color: var(--color-border) !important;
+}
+
+.campaign-manager .btn-secondary:hover {
+  background: var(--color-surface) !important;
+}
+
+/* =====================================================
+   6. PRINT MEDIA QUERY IMPROVEMENTS
+   ===================================================== */
+
+@media print {
+  .site-header,
+  .nav-desktop,
+  .nav-mobile,
+  .hamburger,
+  .mobile-bottom-nav {
+    display: none !important;
+  }
+  
+  body {
+    padding: 0;
+  }
+  
+  .app {
+    max-width: 100%;
+    padding: 0;
+  }
+}

@@ -1,0 +1,347 @@
+You are Replit AI working on my TTRPG helper site GameMasters.Guru (GMG).
+
+CONTEXT (ALREADY DONE):
+- GMG has:
+  - Multiple game systems (D&D, OSR, Narrative, Cyberpunk, Spacefaring, Mecha, Grim Peril, Doom Engine, etc.).
+  - A Genre Engine: Themes, Tag Packs, Genre Presets.
+  - A unified Generator pipeline: GeneratorRequest → GeneratorResult.
+  - Flavor Engine: buildFlavorContext, theme + tagPack merging.
+  - System plugins and flavor plugins.
+  - UI controls for System, Theme, Tag Packs, Presets.
+- All of this works and compiles.
+
+NEXT PHASE GOAL:
+Add an **AI-Powered Dynamic Content Engine** that:
+1) Lets users define a **World Seed** (campaign/world concept).
+2) Uses an LLM (via a backend API) to generate:
+   - New Tag Packs
+   - NPC archetypes
+   - Location ideas
+   - Quest hooks
+3) Treats these AI-generated packs as **custom Tag Packs** that plug into the existing Genre Engine.
+4) Adds UI to manage, preview, and apply these custom packs.
+5) Stores them safely (localStorage or backend persistence).
+6) Keeps everything legally safe and generic.
+
+You must do ALL of this without breaking existing functionality.
+
+======================================================================
+STEP 1 — DEFINE A CUSTOM TAG PACK SCHEMA
+======================================================================
+
+Open gmgGenreEngine.ts and EXTEND it safely (do NOT break existing IDs):
+
+1) Add a new type for custom TagPack identifiers:
+
+export interface CustomTagPack extends TagPack {
+  source: "user";
+  createdAt: string; // ISO date
+  worldSeedId: string; // link to a world seed
+}
+
+2) Add a simple WorldSeed type:
+
+export interface WorldSeed {
+  id: string;
+  name: string;
+  summary: string;
+  themes: ThemeID[];        // which Themes this world resonates with
+  systemHints: GMGSystemID[]; // which Systems are a good fit
+  notes?: string;
+  createdAt: string; // ISO date
+}
+
+3) Add an aggregate type:
+
+export interface DynamicContentState {
+  worldSeeds: WorldSeed[];
+  customTagPacks: CustomTagPack[];
+}
+
+Do NOT change existing TagPackID or TagPack interfaces — CustomTagPack simply extends TagPack.
+
+======================================================================
+STEP 2 — CREATE A WORLD SEED + CUSTOM PACK STATE MODULE
+======================================================================
+
+Create a new file:
+
+src/state/dynamicContentState.ts
+
+Inside it:
+
+- Import WorldSeed, CustomTagPack, DynamicContentState from gmgGenreEngine.ts.
+- Implement an in-memory state object:
+
+let dynamicContentState: DynamicContentState = {
+  worldSeeds: [],
+  customTagPacks: [],
+};
+
+- Export helper functions:
+
+export function getDynamicContentState(): DynamicContentState;
+export function addWorldSeed(seed: WorldSeed): void;
+export function addCustomTagPack(pack: CustomTagPack): void;
+export function findWorldSeedById(id: string): WorldSeed | undefined;
+export function getCustomTagPacksForWorldSeed(id: string): CustomTagPack[];
+
+These should simply mutate the in-memory object for now.
+
+======================================================================
+STEP 3 — ADD LOCALSTORAGE / PERSISTENCE LAYER (FRONTEND)
+======================================================================
+
+If this is a React/TS frontend:
+
+Create src/state/dynamicContentStorage.ts (or similar).
+
+Implement:
+
+const STORAGE_KEY = "GMG_DYNAMIC_CONTENT_V1";
+
+export function loadDynamicContentFromStorage(): DynamicContentState | null;
+export function saveDynamicContentToStorage(state: DynamicContentState): void;
+
+- Use window.localStorage.
+- On app startup (e.g., in App.tsx or a top-level provider), load from localStorage and hydrate dynamicContentState in dynamicContentState.ts.
+- Subscribe to changes (simple approach: call saveDynamicContentToStorage whenever you add seeds/packs).
+
+If there is a backend DB already, you may stub these to use API calls instead, but keep localStorage as the default.
+
+======================================================================
+STEP 4 — WIRE DYNAMIC TAG PACKS INTO THE EXISTING REGISTRY
+======================================================================
+
+Open src/schema/tagPacks.ts.
+
+Currently, TAG_PACKS is a static array of TagPack.
+
+You MUST NOT break that static data.
+
+Instead, create an accessor that combines static + custom:
+
+import { TagPack } from "./gmgGenreEngine";
+import { dynamicTagPackAdapter } from "../engine/dynamicTagPackAdapter"; // will be created
+
+export const STATIC_TAG_PACKS: TagPack[] = [ /* existing static packs */ ];
+
+export function getAllTagPacks(): TagPack[] {
+  return [
+    ...STATIC_TAG_PACKS,
+    ...dynamicTagPackAdapter.getCustomTagPacksAsTagPacks(),
+  ];
+}
+
+Do NOT change the TagPack interface. Custom packs will be adapted.
+
+======================================================================
+STEP 5 — CREATE dynamicTagPackAdapter
+======================================================================
+
+File: src/engine/dynamicTagPackAdapter.ts
+
+This module’s job:
+- Adapt CustomTagPack from state into TagPack form.
+- Keep a reference so TagPackID doesn’t need to know about custom IDs.
+
+Implement:
+
+import { CustomTagPack, TagPack } from "../schema/gmgGenreEngine";
+import { getDynamicContentState } from "../state/dynamicContentState";
+
+export const dynamicTagPackAdapter = {
+  getCustomTagPacks(): CustomTagPack[] {
+    return getDynamicContentState().customTagPacks;
+  },
+  getCustomTagPacksAsTagPacks(): TagPack[] {
+    return this.getCustomTagPacks().map((p) => ({
+      id: p.id as any, // dynamic ID string, cast if needed
+      displayName: p.displayName,
+      description: p.description,
+      tags: p.tags,
+    }));
+  },
+};
+
+NOTE:
+- Custom tag packs may use IDs that are not part of the TagPackID union, so you may have to cast or treat TagPack.id as string instead of TagPackID in code that consumes both static + dynamic.
+- If needed, relax TagPack.id type to string to allow both static and dynamic IDs. This is acceptable as long as you keep static TagPackIDs in their union for safety.
+
+======================================================================
+STEP 6 — CREATE A WORLD SEED UI
+======================================================================
+
+Add a new UI screen or panel:
+
+- “World Builder” or “World Seed Lab”
+
+Features:
+
+1) A form to create a new World Seed:
+   - name
+   - summary (multi-line text)
+   - optional notes
+   - choose 1–3 Themes (ThemeID) via multi-select
+   - choose 1–3 Systems (GMGSystemID) via multi-select
+
+2) On submit:
+   - Generate a unique id (e.g., "seed-" + Date.now()).
+   - createdAt = new Date().toISOString()
+   - Call addWorldSeed(seed)
+   - Persist via saveDynamicContentToStorage
+
+3) A list of existing seeds:
+   - List by name + createdAt
+   - On click, show details and a “Generate Tag Packs with AI” button.
+
+======================================================================
+STEP 7 — BACKEND AI ENDPOINT (LLM INTEGRATION)
+======================================================================
+
+Locate the backend portion of the project. If it’s:
+
+- Node/Express: create a route under /api/ai/generateTagPacks
+- FastAPI (Python): create a POST endpoint /api/ai/generate_tag_packs
+- Anything else: adapt accordingly.
+
+Endpoint design:
+
+POST /api/ai/generateTagPacks
+
+Body:
+{
+  "worldSeed": WorldSeed,
+  "count": number // how many packs to generate (1–3)
+}
+
+Response:
+{
+  "packs": Array<{
+    id: string;
+    displayName: string;
+    description: string;
+    tags: {
+      npcTraits: string[];
+      creatureTraits: string[];
+      itemFlavors: string[];
+      locationFlavors: string[];
+      questHooks: string[];
+      events: string[];
+      adjectives: string[];
+    };
+  }>
+}
+
+Implementation notes:
+- Use an LLM provider via environment variable (e.g., process.env.OPENAI_API_KEY or a generic LLM API key).
+- Build a system prompt that explains:
+  - The idea of Tag Packs
+  - The world seed context (summary, themes, systems)
+  - The requirement: all content must be original, generic, and safe.
+- Ask the LLM to respond in strict JSON format matching the response schema (you can re-validate server-side).
+- Validate and sanitize the response before returning to the frontend.
+
+Be paranoid about:
+- Structured JSON output.
+- No copyrighted setting names.
+- No profanity or offensive content.
+
+======================================================================
+STEP 8 — FRONTEND INTEGRATION: CALL AI ENDPOINT
+======================================================================
+
+In the World Seed UI:
+
+When a seed is selected and the user clicks “Generate Tag Packs with AI”:
+
+1) Call the backend endpoint with the selected WorldSeed and desired count (e.g., 1–3).
+2) On success:
+   - For each returned pack:
+     - Transform into CustomTagPack:
+
+const customPack: CustomTagPack = {
+  id: "custom-" + seed.id + "-" + Date.now() + "-" + index,
+  displayName: serverPack.displayName,
+  description: serverPack.description,
+  tags: serverPack.tags,
+  source: "user",
+  createdAt: new Date().toISOString(),
+  worldSeedId: seed.id,
+};
+
+   - Call addCustomTagPack(customPack)
+3) Persist updated dynamicContentState via saveDynamicContentToStorage.
+4) Show a confirmation and optionally preview the new pack(s).
+
+======================================================================
+STEP 9 — USE CUSTOM TAG PACKS IN THE MAIN UI
+======================================================================
+
+Update any Tag Pack selectors in the main generator UI to use:
+
+import { getAllTagPacks } from "../schema/tagPacks";
+
+const tagPacks = getAllTagPacks();
+
+UI behavior:
+- Separate static and custom packs visually:
+  - Example: heading “Core Packs” then heading “Your World Packs”
+- For each custom pack, show which world seed it belongs to (e.g., a small label).
+- Let users select custom packs like any other Tag Pack.
+
+Generators will automatically use the flavor from these packs because they are included in the TagPack list passed to buildFlavorContext.
+
+======================================================================
+STEP 10 — SAFETY & LEGAL GUARDRAILS IN AI PROMPT
+======================================================================
+
+In the backend AI call, the system prompt should include:
+
+- Do NOT use any names or terms from published RPGs, books, movies, TV, comics, or video games.
+- Do NOT use real-world trademarks or copyrighted factions, planets, or organizations.
+- All text must be original, generic fantasy/sci-fi/horror/etc. content.
+- No explicit adult content, hate, or slurs.
+- Keep content PG-13 adventure/horror/fantasy tone unless specified otherwise.
+
+Also:
+- If the LLM tries to output known IP terms, filter or reject and regenerate.
+
+======================================================================
+STEP 11 — TESTING
+======================================================================
+
+1) Create a World Seed (e.g., “Shattered Moon Isles”).
+2) Generate AI Tag Packs for it.
+3) Confirm:
+   - Packs appear in “Your World Packs”.
+   - They can be selected in the main Tag Pack selector.
+   - Generators produce content flavored by these packs.
+4) Reload the page:
+   - Confirm content is restored from localStorage.
+5) Try generating multiple seeds and packs:
+   - Confirm no crashes and good performance.
+
+======================================================================
+STEP 12 — FINAL CLEANUP
+======================================================================
+
+- Add comments in:
+  - dynamicContentState.ts
+  - dynamicContentStorage.ts
+  - dynamicTagPackAdapter.ts
+  - World Seed UI component
+  - AI endpoint route
+
+Explain:
+- What World Seeds are
+- How custom Tag Packs are created and stored
+- How they integrate into the existing Genre Engine
+
+When done, GMG will support:
+- Static core content (Themes, Tag Packs, Presets)
+- User-defined worlds
+- AI-generated custom Tag Packs per world
+- Full modular integration via the existing Genre Engine.
+
+Do all of this now.

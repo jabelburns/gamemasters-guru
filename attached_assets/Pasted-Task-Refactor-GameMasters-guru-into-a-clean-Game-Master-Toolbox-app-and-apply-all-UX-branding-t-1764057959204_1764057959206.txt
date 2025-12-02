@@ -1,0 +1,305 @@
+Task: Refactor GameMasters.guru into a clean “Game Master Toolbox” app and apply all UX / branding tweaks
+
+Context:
+- The site is currently a single long page that includes:
+  - NPC Designer (photo → creature, D&D 5e SRD + PF2e, Beast/Boss, CR/Level, etc.)
+  - Item Generator
+  - Dungeon Generator
+  - Loot Generator
+  - Quest Generator
+  - Puzzle Generator
+  - “My Creatures / My Items / My Dungeons / My Loot / My Quests / My Puzzles” sections
+- It all lives in one scroll, which feels like a dev panel instead of a product.
+- There are repeated “system info / legal” blurbs under multiple tools.
+- The NPC Designer currently has “(BETA …)” in its title.
+
+I want you to:
+1) Rebrand the site clearly as “GameMasters.guru — BETA vX.Y”
+2) Remove “BETA” from the Creature tool name
+3) Split tools and libraries into clear navigation (Create / Library)
+4) Add a proper hero section and tools overview on the homepage
+5) Move each generator into its own page/section
+6) Consolidate system/legal text
+7) Make the forms less intimidating (optional fields & results collapsible)
+8) Ensure mobile responsiveness and a clean, modern look
+
+Please keep all existing functionality; this is a refactor and UX improvement, not a rewrite.
+
+--------------------------------------------------
+1. ROUTING & LAYOUT REFACTOR
+
+Create a simple multi-page (or multi-route) structure instead of one mega-page.
+
+New routes:
+- `/`                → Marketing-style homepage + quick access to tools
+- `/creatures`       → NPC Designer / Creature Generator page
+- `/items`           → Item Generator page
+- `/dungeons`        → Dungeon Generator page
+- `/loot`            → Loot Generator page
+- `/quests`          → Quest Generator page
+- `/puzzles`         → Puzzle Generator page
+- `/library`         → Library hub with links to all “My X” lists
+- `/library/creatures`
+- `/library/items`
+- `/library/dungeons`
+- `/library/loot`
+- `/library/quests`
+- `/library/puzzles`
+
+If full routing is hard, at minimum:
+- Use top-level tabs or sections that act like “virtual pages” for each of the above.
+- But prefer real routes if the current tech supports it (e.g., React Router / FastAPI templates, etc.).
+
+--------------------------------------------------
+2. HEADER & BRANDING
+
+Site-wide header (visible on all pages):
+
+- Left side:
+  - Site name: “GameMasters.guru — BETA v0.1x”
+    - The “BETA v0.1x” part should clearly apply to the SITE as a whole, not any specific tool.
+- Right side:
+  - Navigation:
+    - “Home”
+    - “Create” (dropdown or menu)
+      - Creatures
+      - Items
+      - Dungeons
+      - Loot
+      - Quests
+      - Puzzles
+    - “Library” (dropdown or menu)
+      - My Creatures
+      - My Items
+      - My Dungeons
+      - My Loot
+      - My Quests
+      - My Puzzles
+    - “Info” or “About / Legal” (link to system/legal section or page)
+
+Important:
+- Remove the word “BETA” from the creature tool title.
+- If the creature tool currently says something like:
+  - “NPC Designer (BETA 1.21) – Turn Photos into Creatures”
+  Change it to:
+  - “NPC Designer – Turn Photos into Creatures”
+  Optionally keep a tool version as “v1.21”, but do not mark the tool itself as “BETA” anymore.
+
+--------------------------------------------------
+3. HOMEPAGE CONTENT (`/`)
+
+Homepage goal: feel like a product hero page, not a dev dashboard.
+
+A) Hero Section (at top)
+- Big title:
+  “GameMasters.guru — AI Toolbox for Game Masters”
+- Subtitle (one line):
+  “Turn photos into creatures, auto-build dungeons, generate loot, quests, and puzzles for D&D 5e (SRD) and Pathfinder 2e.”
+- Primary CTAs:
+  - Button: “Forge a Creature” → `/creatures`
+  - Secondary: “See All Tools” → scroll down to Tools Overview or `/` tools section
+
+B) Tools Overview (section under hero)
+- A grid of 6 tool cards:
+
+  1. Creatures
+     - Title: “NPC Designer”
+     - Text: “Turn photos into monsters, companions, or familiars with D&D 5e (SRD) or PF2e stat blocks and PDFs.”
+     - Button: “Open Creature Tool” → `/creatures`
+
+  2. Items
+     - Title: “Item Generator”
+     - Text: “AI-crafted magic items with system-specific stats and lore.”
+     - Button: “Open Item Tool” → `/items`
+
+  3. Dungeons
+     - Title: “Dungeon Generator”
+     - Text: “Room lists, encounters, hazards, and hooks tailored to your party’s level.”
+     - Button: “Open Dungeon Tool” → `/dungeons`
+
+  4. Loot
+     - Title: “Loot Generator”
+     - Text: “Treasure hoards, quest rewards, and boss drops tuned to your party level.”
+     - Button: “Open Loot Tool” → `/loot`
+
+  5. Quests
+     - Title: “Quest Generator”
+     - Text: “Hooks, objectives, scenes, and rewards tied to your creatures and dungeons.”
+     - Button: “Open Quest Tool” → `/quests`
+
+  6. Puzzles
+     - Title: “Puzzle Generator”
+     - Text: “Riddles, mechanisms, and environmental challenges with hints and outcomes.”
+     - Button: “Open Puzzle Tool” → `/puzzles`
+
+C) Library Teaser
+- A small section:
+  - Text: “Already generated content? Visit your Library.”
+  - Button: “Go to Library” → `/library`
+
+--------------------------------------------------
+4. PER-TOOL PAGES (`/creatures`, `/items`, `/dungeons`, `/loot`, `/quests`, `/puzzles`)
+
+For each tool route, follow a consistent layout:
+
+- Page Title (H1)
+- Short description / help text
+- Tool form (inputs)
+- “Generate” button
+- “Result” section
+
+Example: `/creatures` (NPC Designer)
+
+- H1: “NPC Designer – Turn Photos into Creatures”
+- Short description: “Upload a photo, choose system and role, and we’ll generate a stat block and PDF-ready creature.”
+- Form:
+  - Photo upload
+  - System selector (D&D 5e (SRD) / Pathfinder 2e)
+  - Role / mode: Beast, Boss, Familiar, Companion etc.
+  - CR/Level selector
+  - Alignment or flavor sliders
+- “Generate Creature” button
+- Result section:
+  - Creature portrait
+  - Stat block
+  - Download PDF button
+
+Repeat the same pattern for Items, Dungeons, Loot, Quests, and Puzzles using their existing inputs and results, but laid out cleanly on their own pages.
+
+UX tweaks for each tool:
+- Clearly mark optional fields as “(Optional)”.
+- Group advanced/optional inputs under an “Advanced options” collapsible panel if there are many.
+- The “Result” area should show a simple placeholder (“No result yet”) until something is generated.
+
+--------------------------------------------------
+5. LIBRARY PAGES (`/library/...`)
+
+Goal: make it easy to find previously generated content.
+
+A) `/library`
+- H1: “Your Library”
+- Sections (could be cards with counts/links):
+  - Creatures (link to `/library/creatures`)
+  - Items (`/library/items`)
+  - Dungeons (`/library/dungeons`)
+  - Loot (`/library/loot`)
+  - Quests (`/library/quests`)
+  - Puzzles (`/library/puzzles`)
+
+B) `/library/creatures` (and similar)
+- List of user-owned creatures:
+  - Thumbnail (portrait)
+  - Name
+  - System (D&D 5e (SRD) / PF2e)
+  - Role (Beast/Boss/NPC/etc.)
+  - CR/Level
+- Basic filters:
+  - System filter (All / D&D 5e (SRD) / Pathfinder 2e)
+  - Search by name
+- Paginate or lazy-load if many items.
+
+Repeat similar list layouts for items, dungeons, loot, quests, and puzzles – each with fields relevant to that type.
+
+--------------------------------------------------
+6. SYSTEM / LEGAL TEXT CONSOLIDATION
+
+Right now, system/legal text appears under multiple tools. Instead:
+
+A) Create one “System & Legal Info” section/page.
+- Route: `/info` or `/about`
+- Content:
+
+  - “Supported Systems”
+    - Dungeons & Dragons 5th Edition (5e) via SRD 5.1 (open content only)
+    - Pathfinder 2nd Edition (Pathfinder 2e) via its open-licensed content (no closed-book content)
+
+  - “Not Affiliated”
+    - Clearly state: not affiliated with or endorsed by Wizards of the Coast, Paizo, or any other publisher.
+    - Clarify: this app does not reproduce closed-book content; all mechanics and text generated are original or rely on SRD/open content.
+
+  - “Edition Scope”
+    - Clarify that only D&D 5e (SRD) is supported.
+    - Explicitly mention that 3.5e, 4e, One D&D, and other editions are not supported.
+
+B) Per-tool reminder
+- Under each tool’s form, include a brief one-line note like:
+  - “Built for D&D 5e (SRD) and Pathfinder 2e. See System Info → [link to /info].”
+- Remove full duplicated legal paragraphs from each tool section and rely on this short reminder + the central /info page.
+
+--------------------------------------------------
+7. UX & VISUAL POLISH INSIDE EACH TOOL
+
+Apply these patterns across all generator pages:
+
+1) OPTIONAL FIELDS
+   - Any inputs that are not required to generate something should be visually marked as “(Optional)” in their label.
+   - If there are many optional knobs, group them into a collapsible “Advanced options” section to reduce visual clutter.
+
+2) RESULTS AREA
+   - Before generation: show a placeholder card in the result space (e.g., “No result yet. Fill out the form and click Generate.”).
+   - After generation: show result in a styled panel/card.
+   - If the result can be long (like Quests or Dungeon room lists), consider using collapsible subsections or tabs inside the result to avoid huge walls of text.
+
+3) LOADING STATE
+   - When a user clicks “Generate”, disable the button and show a clear loading indicator (spinner + text like “Forging your [creature/item/dungeon]…”).
+   - Re-enable the button and show the result or error when done.
+
+4) ERROR HANDLING
+   - If the backend returns an error:
+     - Show a user-friendly message (“Something went wrong generating this [type]. Please try again.”).
+     - Do not expose raw stack traces in the UI.
+
+5) VISUAL HIERARCHY
+   - Headers for each section (e.g., “Inputs”, “Result”) should be consistent across tools.
+   - Use a consistent card or panel style for forms and for results.
+
+--------------------------------------------------
+8. RESPONSIVE & MOBILE CHECKS
+
+Make sure the new layout works well on mobile:
+
+- Header/nav:
+  - On small screens, use a hamburger menu that expands to show:
+    - Home
+    - Create submenu
+    - Library submenu
+    - Info
+- Forms:
+  - Labels and inputs stack vertically.
+  - Avoid horizontal overflow.
+- Buttons:
+  - Large enough to tap with a finger.
+- Fonts:
+  - Ensure headings and form labels are legible on smaller devices.
+
+Do a quick manual check:
+- Load homepage, creatures page, and one or two other tool pages on a simulated mobile viewport.
+- Ensure:
+  - No content is cut off.
+  - No horizontal scrolling is needed.
+  - Key CTAs are visible without excessive scrolling.
+
+--------------------------------------------------
+9. SANITY CHECK AFTER IMPLEMENTATION
+
+After you finish:
+
+1) Confirm branding:
+   - Header says “GameMasters.guru — BETA v0.xx”.
+   - NPC Designer / Creature tool title does NOT say “BETA” anymore.
+
+2) Confirm routing:
+   - `/` shows hero + tools overview + library teaser.
+   - `/creatures`, `/items`, `/dungeons`, `/loot`, `/quests`, `/puzzles` show one main tool each.
+   - `/library` and `/library/...` show “My X” lists.
+   - `/info` (or similar) shows system/legal text.
+
+3) Confirm tool behavior still works:
+   - NPC Designer: upload → generate → stat block + PDF.
+   - Items, Dungeons, Loot, Quests, Puzzles: all generate as before, just in their own views.
+
+4) Confirm legal text:
+   - The long-form system/legal info is in one place.
+   - Each tool has a short 1-line reminder linking to it.
+
+Please implement all of this in a clean, modular way, reusing the current API endpoints and data models. Do not remove any working functionality; just restructure, rebrand, and polish the UX as described.

@@ -1,0 +1,173 @@
+You are Replit AI working on my GameMasters.Guru project.
+
+GOAL:
+Add a visible “X” close button to all slide-out popups / side panels (like the Character Generator on the right side of the home/GM Screen), and make sure they resize correctly and close cleanly on all screen sizes (desktop + mobile). The close button should:
+- Sit in the top-right of the panel.
+- Be keyboard-accessible.
+- Work alongside any existing “Close” buttons or overlay click-to-close behavior.
+- Not break existing routes or state.
+
+ASSUMPTIONS:
+- The Character Generator is rendered as a right-side panel/drawer, not a full-page route.
+- Similar side panels exist for other tools (if so, reuse the same pattern).
+- There is already some “close” logic (toggle boolean, hide CSS class, or navigate away).
+
+TASK 1 — IDENTIFY SIDE-PANEL / POPUP COMPONENTS
+1) Locate the component(s) or HTML blocks for the Character Generator panel (the right sidebar in the screenshot). It will be something like:
+   - CharacterGeneratorPanel, CharacterDrawer, or a div with a specific id/classes (e.g. .character-generator-panel, .side-panel, .drawer-right, etc.).
+2) Identify any other similar panels (e.g. Session Tracker, World Builder, Campaign detail sidebars). We want the same close-X UX for all of them.
+
+TASK 2 — ADD A UNIVERSAL PANEL HEADER WITH TITLE + CLOSE X
+For each of these side panels:
+
+1) At the top of the panel content (inside the panel container, NOT outside), add a header bar with:
+   - Panel title (e.g. “Character Generator”).
+   - An “X” close button aligned to the right.
+
+Structure example (adapt to your framework):
+
+<div class="gmg-panel-header">
+  <h2 class="gmg-panel-title">Character Generator</h2>
+  <button class="gmg-panel-close" type="button" aria-label="Close panel">
+    ✕
+  </button>
+</div>
+
+Then the rest of the panel content follows.
+
+2) Wire the close button to the existing close logic:
+   - If the panel visibility is controlled via a state boolean (e.g. isCharacterPanelOpen), the button should set it to false.
+   - If the panel is opened via routing (hash or query param), the button should navigate back or clear that param.
+   - Reuse whatever function is already used when clicking outside the panel overlay, e.g. closeCharacterPanel(), onClose(), hidePanel('character'), etc.
+
+Make sure:
+- The close button does NOT reload the page.
+- It only hides the panel and leaves campaign/session state intact.
+
+TASK 3 — ADD ESCAPE KEY AND OVERLAY CLICK CLOSE (IF NOT ALREADY PRESENT)
+1) If not already implemented, add:
+   - A keydown listener when any panel is open:
+     - If key === "Escape", call the same close function as the X button.
+   - For the dimmed overlay behind the side panel (if present):
+     - On click, close the panel with the same function, unless you intentionally want the overlay to be non-interactive.
+
+Ensure:
+- Listeners are added when panel opens and removed when it closes, to avoid memory leaks or double-listeners.
+
+TASK 4 — RESPONSIVE LAYOUT & RESIZING BEHAVIOR
+We want panels to behave correctly at different widths:
+
+1) Desktop (≥ 1024px):
+   - Panel width: fixed max width (e.g. 420–480px) or 30–40% of viewport width.
+   - Positioned fixed on the right-side with full height, with scrollable content if needed.
+   - Header (including X button) should remain at the top and not scroll off-screen if the main content scrolls:
+     - Use `position: sticky; top: 0;` for the header inside the panel OR keep header in a separate container at the top.
+
+2) Tablet (768–1023px):
+   - Panel width: 100% or 90% of viewport width, sliding in from the right or bottom.
+   - Ensure the header and X button are still at the top and visible when opened.
+   - Panel should not overflow horizontally (no horizontal scrollbar).
+
+3) Mobile (≤ 767px):
+   - Panel should behave like a full-screen sheet:
+     - Position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+     - Panel content scrolls vertically.
+   - Header with X stays pinned at top (sticky).
+   - X button is large enough for touch (min 40–44px hit area).
+   - Avoid shrinking text or buttons to unreadable sizes; use 14–16px font minimum.
+
+Implement CSS like:
+
+.gmg-side-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  max-width: 480px;
+  width: 100%;
+  background: var(--panel-bg);
+  box-shadow: var(--panel-shadow);
+  display: flex;
+  flex-direction: column;
+}
+
+@media (max-width: 1023px) {
+  .gmg-side-panel {
+    max-width: 100%;
+    width: 100%;
+  }
+}
+
+.gmg-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--panel-border);
+  position: sticky;
+  top: 0;
+  background: var(--panel-bg);
+  z-index: 1;
+}
+
+.gmg-panel-close {
+  border: none;
+  background: transparent;
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.gmg-panel-content {
+  padding: 1rem;
+  overflow-y: auto;
+  flex: 1;
+}
+
+Use the above pattern and adapt colors and variables to match the current theme system (dark mode, genres, etc.).
+
+TASK 5 — THEMED CLOSE BUTTON (LIGHT + DARK)
+Tie the X button into the existing theme + mode system:
+
+- Use CSS variables for color:
+  - color: var(--panel-header-text);
+  - hover color: var(--accent-color);
+- Ensure contrast is high in both light and dark modes (white-on-dark, dark-on-light).
+
+Example:
+
+.gmg-panel-close {
+  color: var(--panel-header-text, #222);
+}
+.mode-dark .gmg-panel-close {
+  color: var(--panel-header-text, #f5f5f5);
+}
+.gmg-panel-close:hover {
+  color: var(--accent-color);
+}
+
+TASK 6 — APPLY TO ALL RELEVANT PANELS
+Repeat this pattern for:
+- Character Generator (the one in the screenshot).
+- Any other right-side or side-drawer tools (e.g., Session Tracker detail, World Builder sidebars, Campaign quick panels), if they are implemented as overlays rather than full pages.
+
+Each should have:
+- A header title.
+- The same X button wired to that panel’s close handler.
+- The same responsive structure.
+
+TASK 7 — FINAL CHECKS
+1) Open Character Generator:
+   - Confirm the X appears in the top-right of the panel.
+   - Click X → panel closes cleanly and returns you to main view without reloading or losing campaign/session.
+2) Resize the browser to tablet and mobile widths:
+   - Panel still fills right or full screen correctly.
+   - No horizontal scroll.
+   - Header and X remain visible when you scroll content.
+3) Test theme changes (Fantasy, Sci-Fi, etc.) and dark mode:
+   - X is visible, high contrast, matches theme styling.
+4) Test keyboard and overlay behavior:
+   - Press Escape key while panel open → it closes.
+   - If overlay is clickable, clicking background also closes it.
+
+Implement all changes above so every slide-out panel, including the Character Generator, has a clear, responsive, accessible “X” close button and behaves correctly at all screen sizes.

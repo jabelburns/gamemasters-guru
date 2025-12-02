@@ -1,0 +1,5 @@
+[project]
+name = "snapbeast"
+version = "0.1.0"
+description = "AI-powered NPC and creature generator for D&D 5e and Pathfinder 2e"
+requires-python = ">=3.11,<3.13"

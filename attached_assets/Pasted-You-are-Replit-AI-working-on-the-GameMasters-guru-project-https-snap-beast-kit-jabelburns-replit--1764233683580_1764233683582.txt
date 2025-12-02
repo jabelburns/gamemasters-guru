@@ -1,0 +1,138 @@
+You are Replit AI working on the GameMasters.guru project:
+https://snap-beast-kit-jabelburns.replit.app
+
+This project is a single-page web app of AI tools for Game Masters with:
+- TTRPG System select (e.g., D&D 5e SRD 5.1, Pathfinder 2e).
+- Global Theme/Genre dropdown (Fantasy, Dark Fantasy, Urban, Cyberpunk, Space Opera, etc.).
+- Multiple generators (some may already exist, some may be partially implemented):
+  - Creatures / NPCs (with image generation, including Companion-from-photo mode)
+  - Items (with new Category + Subtype + Theme system)
+  - Dungeons
+  - Loot
+  - Quests
+  - Puzzles
+  - Chaos Button (random story twist)
+  - Tiered tools: NPC Web, Encounter Packs, Town/Hub, Full Quest, Creature Templates, d100 Tables, Factions, Magic Shop, Dungeon Room, Boss Creator, Map Sketch, Spell Builder, Calendar, Tavern, etc. (if not present, create them as described below or keep them consistent with earlier logic).
+
+GOAL – FULL COMBINED VISION
+Evolve GameMasters.guru from a loose collection of generators into an integrated **GM Control Center**:
+
+1) Add a **Campaign / World Hub** that stores and links all generated content (creatures, items, dungeons, quests, etc.) into campaigns.
+2) Add a lightweight **Encounter Runner** (initiative, HP, conditions) that can use saved creatures from any campaign.
+3) Add **Map / VTT Export 1.0** for dungeons (simple, generic export formats).
+4) Add **Campaign Assistant Chat / AI Co-DM** that can reference stored campaign content.
+5) Ensure all existing and new tools:
+   - Use the same System + Theme/Genre controls.
+   - Can optionally save their output into campaigns.
+   - Stay SRD-safe and do not reference copyrighted IP.
+
+You must:
+- Integrate with any existing features rather than breaking or duplicating them.
+- Use the existing OpenAI/text & image integration.
+- Keep all System & Legal content intact.
+- Preserve mobile-friendly layout and styling patterns.
+
+====================================================================
+GLOBAL ARCHITECTURE
+====================================================================
+
+A. SHARED CONTROLS (System + Theme)
+- Confirm there is one shared area near the top with:
+  - TTRPG System select
+  - Theme/Genre select
+- All generators and new tools must read these values via JS when making API calls:
+  - system = systemSelect.value
+  - theme = themeSelect.value
+
+Do NOT rename these elements; only read from them.
+
+B. THEME CLASSIFICATION (Backend)
+- Ensure there is a helper (or create one) to classify themes into “world modes”:
+
+Pseudo-logic (adapt to your backend language):
+
+function classifyTheme(themeString):
+  t = themeString.toLowerCase()
+  if "cyber" in t or "punk" in t: return "cyberpunk"
+  if "space" in t or "sci-fi" in t or "sci fi" in t or "opera" in t: return "space"
+  if "robot" in t or "ai" in t: return "robots_ai"
+  if "urban fantasy" in t: return "urban_fantasy"
+  if "modern" in t: return "modern"
+  if "gothic" in t or "cosmic" in t or "horror" in t: return "horror"
+  if "post" in t and "apoc" in t: return "post_apoc"
+  if "weird" in t or "surreal" in t: return "weird"
+  # default fantasy cluster
+  return "fantasy"
+
+- Use this in new endpoints to decide flavor: medieval vs modern vs cyberpunk vs space vs horror vs post-apoc vs weird.
+
+C. DATA MODEL – CORE ENTITIES AND CAMPAIGNS
+Add a simple in-app data model (backed by in-memory store or lightweight persistence you already use – if you already store entities, extend that):
+
+Entities:
+- campaigns
+- creatures
+- items
+- dungeons
+- quests
+- puzzles
+- towns/hubs
+- factions
+- magic_shops
+- bosses
+- taverns
+- maps (sketches, dungeons)
+- misc_entities (for NPC webs, d100 tables, etc.)
+
+Campaign Object (example shape):
+{
+  id: string,
+  name: string,
+  system: string,
+  theme: string,
+  notes: string,
+  created_at: timestamp,
+  updated_at: timestamp
+}
+
+Entity linkage:
+Each generated entity (creature, dungeon, quest, etc.) can optionally be assigned a `campaign_id` and `tags`:
+
+{
+  id: string,
+  campaign_id: string | null,
+  type: "creature" | "item" | "dungeon" | "quest" | ...,
+  name: string,
+  short_summary: string,
+  system: string,
+  theme: string,
+  data: { ...full generator payload... },
+  created_at: timestamp
+}
+
+- If the app already has some form of “My Creatures / My Items” storage, extend that schema logically instead of reinventing it.
+- Make sure you can query by campaign_id and type.
+
+====================================================================
+PART 1 – CAMPAIGN / WORLD HUB
+====================================================================
+
+1. NAV + UI SECTION
+- Add a new primary nav entry (top nav bar, separate from “Create ▼”):
+  - “Campaigns”
+- Clicking it scrolls to a new section: `<section id="campaign-hub">`.
+
+Campaign Hub section layout:
+
+<section id="campaign-hub">
+  <h1>Campaign / World Hub</h1>
+  <p>Organize your creatures, items, dungeons, quests, towns, factions, and more into campaigns or worlds.</p>
+
+  <div class="campaign-controls">
+    <h2>Your Campaigns</h2>
+    <div id="campaign-list"></div>
+
+    <h3>Create New Campaign</h3>
+    <label>
+      Name
+      <input id="campaign-name-input" type="text"

@@ -1,0 +1,73 @@
+Task: Clarify D&D Version and Licensing in the App (Use D&D 5e SRD Only)
+
+The app currently supports a “D&D” option for stat blocks. I want all references updated so it is explicitly clear that:
+
+- The app uses Dungeons & Dragons 5th Edition (5e)
+- It is based on the System Reference Document (SRD 5.1)
+- It is not affiliated with or endorsed by Wizards of the Coast
+- It does not support older editions (3.5e, 4e) or future editions (“One D&D”)
+
+Make the following changes across frontend, backend, and output:
+
+-------------------------------------
+1. FRONTEND: SYSTEM SELECTOR LABEL
+
+Update the visible label in the UI where players pick the TTRPG system:
+
+Replace: “D&D” or “Dungeons & Dragons”
+With:     “D&D 5e (SRD)”
+
+Internally keep the same key (e.g., DND_5E), but the visible text must be “D&D 5e (SRD)”.
+
+Add a tooltip/help icon that explains:
+
+“Uses the open 5th Edition SRD 5.1 rules. Not affiliated with Wizards of the Coast. Closed content is not included.”
+
+-------------------------------------
+2. BACKEND: PROMPT CLARIFICATION
+
+In the unified AI prompt generation:
+
+Replace all generic “D&D” language with:
+“Dungeons & Dragons 5th Edition (5e) using the SRD 5.1 ruleset”
+
+Clarify in the AI instructions that:
+- It must use SRD-style stat formatting
+- It must not reference closed or copyrighted book content
+
+-------------------------------------
+3. STAT BLOCK + PDF LABELS
+
+On any generated creature display and PDF:
+
+Add a visible line:
+System: D&D 5e (SRD)
+
+Update any current labels such as “D&D Creature” to:
+“D&D 5e (SRD) Creature”
+
+-------------------------------------
+4. ABOUT / INFO / LEGAL SECTION
+
+Add a dedicated section with text similar to:
+
+“This app generates game content for Dungeons & Dragons 5th Edition using the open SRD 5.1 rules. It is not affiliated with, endorsed, sponsored, or specifically approved by Wizards of the Coast, and does not reproduce closed content.”
+
+-------------------------------------
+5. PREVENT EDITION CONFUSION
+
+Add a brief note to clarify:
+
+“This app only supports D&D 5e via SRD 5.1. Older editions (3.5e, 4e) and future editions (One D&D) are not supported.”
+
+-------------------------------------
+SUMMARY
+
+- Rename visible D&D to: D&D 5e (SRD)
+- Update backend prompting wording
+- Label PDFs and stat blocks accordingly
+- Add SRD/legal clarity in the app
+- Clarify that only 5e SRD is supported
+- Prevent expectation of 3.5e, 4e, or One D&D
+
+Please apply all changes without altering existing functionality.

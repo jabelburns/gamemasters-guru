@@ -1,0 +1,258 @@
+You are Replit AI working on my TTRPG helper site GameMasters.Guru (GMG). Your task is to implement a complete unified GENRE ENGINE consisting of: (1) a Theme System, (2) a Tag Pack System, and (3) Genre Presets. These must integrate with ALL current GMG game systems (D&D, Pathfinder, OSR, Narrative systems, Cyberpunk, Spacefaring, Mecha, Doom Engine, Grim Peril Fantasy, etc.). Everything must be original and legally safe.
+
+======================================================================
+ARCHITECTURE
+======================================================================
+
+Create three registries:
+1) themes.ts (or themes.json)
+2) tagPacks.ts (or tagPacks.json)
+3) genrePresets.ts (or genrePresets.json)
+
+Each exports strongly typed arrays of objects with unique IDs.
+
+======================================================================
+THEME SYSTEM
+======================================================================
+
+Create a Theme interface:
+
+export interface Theme {
+  id: string;
+  displayName: string;
+  description: string;
+  primaryGenre: "Fantasy" | "Sci-Fi" | "Horror" | "Modern" | "Mixed";
+  suggestedSystems: string[];
+  defaultTagPacks: string[];
+  exampleAdjectives: string[];
+  environmentFlavors: string[];
+  npcArchetypes: string[];
+}
+
+Add the following 15 Themes with full fields filled in:
+
+HIGH_FANTASY  
+DARK_FANTASY  
+GRIMDARK  
+SWORD_SORCERY  
+URBAN_FANTASY  
+GOTHIC_HORROR  
+COSMIC_HORROR  
+CYBERPUNK  
+SCI_FI_FRONTIER  
+SPACE_OPERA  
+MECHA_WAR  
+WEIRD_WEST  
+PIRATE_SWASHBUCKLE  
+POST_APOCALYPTIC  
+LIGHTHEARTED_COMEDY  
+
+Each theme must include:
+- suggestedSystems: IDs from GMG system list  
+- defaultTagPacks: at least 2 per theme  
+- ≥4 exampleAdjectives  
+- ≥3 environmentFlavors  
+- ≥3 npcArchetypes  
+- A unique short description  
+
+======================================================================
+TAG PACK SYSTEM
+======================================================================
+
+Define TagPack:
+
+export interface TagPack {
+  id: string;
+  displayName: string;
+  description: string;
+  tags: {
+    npcTraits: string[];
+    creatureTraits: string[];
+    itemFlavors: string[];
+    locationFlavors: string[];
+    questHooks: string[];
+    events: string[];
+    adjectives: string[];
+  };
+}
+
+Create the following 26 Tag Packs:
+
+ELDRITCH_CORRUPTION  
+RUINED_LANDS  
+DOOM_PROPHECIES  
+MUTATION_SIGNS  
+MAGIC_GLORY  
+CLASSIC_QUESTS  
+HIDDEN_MAGIC_CITY  
+SUPERNATURAL_POLITICS  
+CURSED_MANORS  
+VAMPIRE_LEGENDS  
+STARRY_VOID  
+CORPORATE_ESPIONAGE  
+NEON_STREETS  
+ALIEN_WORLDS  
+OUTPOST_COLONIES  
+GALACTIC_EMPIRES  
+ANCIENT_STAR_RELICS  
+MECHA_MODS  
+WARFRONT_THEATERS  
+PIRATE_SEAS  
+TREASURE_MAPS  
+FRONTIER_GHOSTS  
+CURSED_GUNS  
+SCAVENGER_CLANS  
+SILLY_MISFORTUNES  
+QUIRKY_TOWNS  
+
+Each TagPack must include:
+- 10 npcTraits  
+- 10 creatureTraits  
+- 10 itemFlavors  
+- 10 locationFlavors  
+- 10 questHooks  
+- 10 events  
+- 10 adjectives  
+All text must be original.
+
+======================================================================
+GENRE PRESETS
+======================================================================
+
+Define:
+
+export interface GenrePreset {
+  id: string;
+  displayName: string;
+  description: string;
+  systemId: string;
+  themeId: string;
+  tagPackIds: string[];
+}
+
+Add the following 12 presets:
+
+1) DARK_SOULS_MODE  
+systemId: DOOM_ENGINE or GRIM_PERIL_FANTASY  
+themeId: DARK_FANTASY  
+tagPackIds: [ELDRITCH_CORRUPTION, RUINED_LANDS, DOOM_PROPHECIES, MUTATION_SIGNS]
+
+2) CLASSIC_DUNGEON_CRAWL  
+systemId: OSR_ADVANCED  
+themeId: SWORD_SORCERY  
+tagPackIds: [ANCIENT_RELICS, CLASSIC_QUESTS]
+
+3) COZY_HIGH_FANTASY  
+systemId: GENERIC_2D6_NARRATIVE  
+themeId: HIGH_FANTASY  
+tagPackIds: [QUIRKY_TOWNS, MAGIC_GLORY]
+
+4) CYBERPUNK_HEIST  
+systemId: CYBERPUNK_TECH_OPS  
+themeId: CYBERPUNK  
+tagPackIds: [CORPORATE_ESPIONAGE, NEON_STREETS]
+
+5) GALACTIC_CREW_STORY  
+systemId: SCIFI_SPACEFARING  
+themeId: SCI_FI_FRONTIER  
+tagPackIds: [ALIEN_WORLDS, OUTPOST_COLONIES]
+
+6) SPACE_OPERA_EPIC  
+systemId: STARFARER_ADVENTURE  
+themeId: SPACE_OPERA  
+tagPackIds: [GALACTIC_EMPIRES, ANCIENT_STAR_RELICS]
+
+7) OCCULT_INVESTIGATORS  
+systemId: GLOOM_LODGE_INVESTIGATION  
+themeId: GOTHIC_HORROR  
+tagPackIds: [CURSED_MANORS, VAMPIRE_LEGENDS]
+
+8) MECHA_WARFRONT  
+systemId: MECHA_ROBOTICS  
+themeId: MECHA_WAR  
+tagPackIds: [MECHA_MODS, WARFRONT_THEATERS]
+
+9) WEIRD_WEST_GHOST_TOWNS  
+systemId: GENERIC_2D6_NARRATIVE  
+themeId: WEIRD_WEST  
+tagPackIds: [FRONTIER_GHOSTS, CURSED_GUNS]
+
+10) PIRATE_SANDBOX  
+systemId: GENERIC_FANTASY_SRD  
+themeId: PIRATE_SWASHBUCKLE  
+tagPackIds: [PIRATE_SEAS, TREASURE_MAPS]
+
+11) POST_APOC_SURVIVORS  
+systemId: NARRATIVE_TAG_SYSTEM  
+themeId: POST_APOCALYPTIC  
+tagPackIds: [RUINED_LANDS, SCAVENGER_CLANS]
+
+12) LIGHTHEARTED_SILLY_QUEST  
+systemId: CINEMATIC_DESCRIPTOR_SYSTEM  
+themeId: LIGHTHEARTED_COMEDY  
+tagPackIds: [SILLY_MISFORTUNES, QUIRKY_TOWNS]
+
+======================================================================
+UI INTEGRATION
+======================================================================
+
+Add three dropdowns:
+- System
+- Theme
+- Genre Preset
+
+Rules:
+- Selecting a preset automatically sets system + theme + tag packs.
+- User may override afterward.
+- If user selects a system but no theme, choose a theme based on system’s primaryGenre.
+- Themes automatically load their defaultTagPacks unless user changes them.
+
+======================================================================
+GENERATOR PIPELINE (APPLIES TO ALL GENERATORS)
+======================================================================
+
+When generating NPCs, creatures, items, quests, encounters:
+
+1. Start with core SYSTEM output (stats/mechanics).
+2. Apply THEME:
+   - names, adjectives, atmosphere
+   - environmentFlavors
+   - npcArchetypes
+3. Apply TAG PACKS:
+   - insert npcTraits, creatureTraits, itemFlavors, locationFlavors, questHooks, events, adjectives
+4. Final output = system mechanics + theme flavor + tag pack detail.
+
+Themes and tag packs DO NOT change mechanical stats — flavor only.
+
+======================================================================
+TYPES & VALIDATION
+======================================================================
+
+Create or update:
+- Theme interface
+- TagPack interface
+- GenrePreset interface
+- Combined generator types
+
+Ensure strong typing.
+
+======================================================================
+LEGAL SAFETY
+======================================================================
+
+All text MUST be original.  
+No copyrighted terms from published RPGs.  
+“Inspired by” is allowed in comments only.  
+Do not use proprietary names, titles, tables, or mechanics.
+
+======================================================================
+FINAL CHECKLIST
+======================================================================
+
+1. Implement all three registries.  
+2. Add UI dropdowns for System, Theme, Preset.  
+3. Add tagPack multi-select UI.  
+4. Integrate into all generators.  
+5. Document how to add new themes/tag packs/presets.  
+6. Add CHANGELOG entry: “Added complete Genre Engine: Themes + Tag Packs + Presets.”  
+7. Confirm the full app builds without errors.

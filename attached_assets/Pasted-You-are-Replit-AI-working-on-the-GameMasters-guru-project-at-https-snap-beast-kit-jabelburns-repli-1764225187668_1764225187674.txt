@@ -1,0 +1,535 @@
+You are Replit AI working on the GameMasters.guru project
+at https://snap-beast-kit-jabelburns.replit.app.
+
+The app already has:
+- A TTRPG System select (e.g., D&D 5e SRD 5.1, Pathfinder 2e).
+- A global Theme / Genre dropdown with values like:
+  Fantasy, Dark Fantasy, Mythic / Ancient,
+  Gothic Horror, Cosmic Horror,
+  Urban Fantasy, Modern / Urban,
+  Cyberpunk, Space Opera, Sci-Fi Frontier, Robots & AI,
+  Post-Apocalyptic, Weird / Surreal, Any / Generic.
+- Existing generators for creatures, items, dungeons, loot, quests, puzzles, etc.
+- Newly added Tier 1 + Tier 2 tools (NPC Web, Town/Hub, Factions, d100 tables, etc.) that already read the same Theme / Genre and System.
+
+GOAL
+Add **Tier 3 and Tier 4 tools**, each as a new section + backend endpoint:
+
+TIER 3
+10) Boss Creator
+11) Adventure Map Sketch Generator (text only, no images)
+12) Spell Builder
+
+TIER 4
+13) Calendar / Timeline Generator
+14) Tavern / Inn Generator
+
+All of these must:
+- Read the existing **System** and **Theme / Genre** controls.
+- Adjust flavor & content based on Theme / Genre.
+- Remain SRD-safe (no non-SRD names, settings, or proprietary rules text).
+- Use your existing OpenAI / text-generation integration (no new heavy deps).
+- Not break any existing features.
+
+You may reuse the theme classification helper (classifyTheme) already described/implemented in earlier work:
+- fantasy (includes classic, dark, mythic)
+- horror (gothic, cosmic)
+- modern / urban_fantasy / modern_urban
+- cyberpunk
+- space (space opera, sci-fi frontier)
+- robots_ai
+- post_apoc
+- weird
+as a way to branch flavor.
+
+==================================================================
+STEP 0 – Ensure shared System + Theme controls exist
+==================================================================
+1. Confirm there is a shared section at the top of the main page for:
+   - TTRPG System select
+   - Theme / Genre select
+
+2. All new tools will read these same controls via JS when sending requests:
+   - systemSelect.value
+   - themeSelect.value
+
+Do not rename their IDs; just read them.
+
+==================================================================
+STEP 1 – Add navigation entries for Tier 3 + 4 tools
+==================================================================
+In the “Create ▼” menu in the header/nav, add entries:
+
+- “Boss Creator”
+- “Map Sketch”
+- “Spell Builder”
+- “Calendar / Timeline”
+- “Tavern / Inn”
+
+Each should scroll to new sections with IDs:
+
+- #boss-creator
+- #map-sketch-generator
+- #spell-builder
+- #calendar-generator
+- #tavern-generator
+
+Use the same nav → section scroll logic as other tools.
+
+==================================================================
+STEP 2 – Add frontend sections (HTML) for each tool
+==================================================================
+In the main HTML (or template) where other generator sections are defined,
+add **five** new sections. Follow existing styling classes.
+
+------------------------------------
+2.1 Boss Creator (#boss-creator)
+------------------------------------
+<section id="boss-creator">
+  <h1>Boss Creator</h1>
+  <p>
+    Build a multi-phase boss with lair, minions, and unique mechanics,
+    flavored by your TTRPG system and Theme / Genre.
+  </p>
+
+  <h2>Boss Parameters</h2>
+  <label>
+    Boss Role
+    <select id="boss-role">
+      <option value="warlord">Warlord / General</option>
+      <option value="sorcerer">Sorcerer / Caster</option>
+      <option value="monster">Monstrous Horror</option>
+      <option value="trickster">Trickster / Mastermind</option>
+      <option value="machine">Machine / Construct</option>
+      <option value="other">Other / Custom</option>
+    </select>
+  </label>
+
+  <label>
+    Target Party Level
+    <input id="boss-party-level" type="number" min="1" max="20" value="5" />
+  </label>
+
+  <label>
+    Tone / Difficulty
+    <select id="boss-tone">
+      <option value="standard">Standard Epic</option>
+      <option value="brutal">Brutal Challenge</option>
+      <option value="puzzle">Puzzle / Gimmick Heavy</option>
+      <option value="cinematic">Cinematic / Story-Driven</option>
+    </select>
+  </label>
+
+  <button id="generate-boss">Generate Boss</button>
+  <div id="boss-status" class="status-text"></div>
+
+  <h2>Boss Result</h2>
+  <div id="boss-result">
+    <p>No boss yet. Choose options and click "Generate Boss".</p>
+  </div>
+</section>
+
+------------------------------------
+2.2 Adventure Map Sketch (#map-sketch-generator)
+------------------------------------
+<section id="map-sketch-generator">
+  <h1>Adventure Map Sketch</h1>
+  <p>
+    Generate a text-only map sketch with nodes, connections, and labels
+    for quick adventure planning (no images, just descriptions and simple diagrams).
+  </p>
+
+  <h2>Map Parameters</h2>
+  <label>
+    Map Type
+    <select id="map-type">
+      <option value="dungeon">Dungeon / Lair</option>
+      <option value="wilderness">Wilderness Region</option>
+      <option value="city">City / District</option>
+      <option value="station">Ship / Station / Facility</option>
+      <option value="weird">Weird / Surreal Layout</option>
+    </select>
+  </label>
+
+  <label>
+    Complexity
+    <select id="map-complexity">
+      <option value="small">Small (4–6 nodes)</option>
+      <option value="medium">Medium (7–10 nodes)</option>
+      <option value="large">Large (11–15 nodes)</option>
+    </select>
+  </label>
+
+  <button id="generate-map-sketch">Generate Map Sketch</button>
+  <div id="map-sketch-status" class="status-text"></div>
+
+  <h2>Map Sketch</h2>
+  <div id="map-sketch-result">
+    <p>No map yet. Choose type and complexity, then click "Generate Map Sketch".</p>
+  </div>
+</section>
+
+------------------------------------
+2.3 Spell Builder (#spell-builder)
+------------------------------------
+<section id="spell-builder">
+  <h1>Spell Builder</h1>
+  <p>
+    Design a new spell compatible with SRD-safe rules, tuned to your
+    chosen system, theme, and desired effect.
+  </p>
+
+  <h2>Spell Parameters</h2>
+  <label>
+    Spell School / Type
+    <select id="spell-school">
+      <option value="attack">Attack / Damage</option>
+      <option value="control">Control / Debuff</option>
+      <option value="defense">Defense / Protection</option>
+      <option value="healing">Healing / Restoration</option>
+      <option value="utility">Utility / Exploration</option>
+      <option value="illusion">Illusion / Deception</option>
+    </select>
+  </label>
+
+  <label>
+    Power Tier
+    <select id="spell-tier">
+      <option value="low">Low-level / Cantrip-like</option>
+      <option value="mid">Mid-level</option>
+      <option value="high">High-level</option>
+    </select>
+  </label>
+
+  <label>
+    Optional Concept (one sentence)
+    <input id="spell-concept" type="text" placeholder="e.g., 'a spell that reshapes shadows into weapons'" />
+  </label>
+
+  <button id="generate-spell">Generate Spell</button>
+  <div id="spell-status" class="status-text"></div>
+
+  <h2>Spell Result</h2>
+  <div id="spell-result">
+    <p>No spell yet. Set parameters and click "Generate Spell".</p>
+  </div>
+</section>
+
+------------------------------------
+2.4 Calendar / Timeline (#calendar-generator)
+------------------------------------
+<section id="calendar-generator">
+  <h1>Calendar / Timeline Generator</h1>
+  <p>
+    Generate an in-world calendar segment or campaign timeline with events,
+    festivals, and looming threats appropriate to your Theme / Genre.
+  </p>
+
+  <h2>Timeline Parameters</h2>
+  <label>
+    Scope
+    <select id="calendar-scope">
+      <option value="local">Local Region / City</option>
+      <option value="kingdom">Kingdom / Nation / Faction</option>
+      <option value="world">World / Galaxy Scale</option>
+    </select>
+  </label>
+
+  <label>
+    Time Span
+    <select id="calendar-span">
+      <option value="month">One Month</option>
+      <option value="season">One Season / Quarter</option>
+      <option value="year">One Year</option>
+    </select>
+  </label>
+
+  <button id="generate-calendar">Generate Timeline</button>
+  <div id="calendar-status" class="status-text"></div>
+
+  <h2>Timeline Result</h2>
+  <div id="calendar-result">
+    <p>No timeline yet. Choose scope and span, then click "Generate Timeline".</p>
+  </div>
+</section>
+
+------------------------------------
+2.5 Tavern / Inn Generator (#tavern-generator)
+------------------------------------
+<section id="tavern-generator">
+  <h1>Tavern / Inn Generator</h1>
+  <p>
+    Create a tavern, bar, cantina, or social hub with staff, menu, events,
+    and adventure hooks, flavored by Theme / Genre.
+  </p>
+
+  <h2>Tavern Parameters</h2>
+  <label>
+    Establishment Type
+    <select id="tavern-type">
+      <option value="tavern">Tavern / Inn</option>
+      <option value="bar">Bar / Pub</option>
+      <option value="cantina">Cantina / Club</option>
+      <option value="weird">Strange / Surreal Hangout</option>
+    </select>
+  </label>
+
+  <label>
+    Reputation
+    <select id="tavern-reputation">
+      <option value="friendly">Friendly / Welcoming</option>
+      <option value="rough">Rough / Dangerous</option>
+      <option value="elite">Elite / High-Class</option>
+      <option value="secretive">Secretive / Hidden</option>
+    </select>
+  </label>
+
+  <button id="generate-tavern">Generate Tavern</button>
+  <div id="tavern-status" class="status-text"></div>
+
+  <h2>Tavern Result</h2>
+  <div id="tavern-result">
+    <p>No tavern yet. Choose options and click "Generate Tavern".</p>
+  </div>
+</section>
+
+==================================================================
+STEP 3 – Backend endpoints for Tier 3 + 4 tools
+==================================================================
+In the backend API (same module/file as other generators), add endpoints:
+
+1) POST /api/boss
+   Input JSON:
+   {
+     "system": "...",
+     "theme": "...",
+     "boss_role": "...",
+     "party_level": number,
+     "tone": "standard|brutal|puzzle|cinematic"
+   }
+
+   Use classifyTheme(theme) to flavor:
+   - fantasy/mythic: dragons, liches, demon lords, warlords, etc.
+   - horror: eldritch entities, serial killers, nightmare spirits.
+   - urban/modern: crime bosses, occult masterminds.
+   - cyberpunk: megacorp executives, rogue AIs, chrome warlords.
+   - space: alien overlords, rogue admirals, station AIs.
+   - robots_ai: machine overlords, rogue swarms.
+   - post_apoc: warlords, mutant queens, bunker AIs.
+   - weird: reality-breaking entities.
+
+   Output JSON (example shape):
+   {
+     "name": "...",
+     "title": "...",
+     "theme_notes": "...",
+     "lair": { "description": "...", "hazards": [...], "features": [...] },
+     "phases": [
+       { "name": "Phase 1", "description": "...", "tactics": "...", "abilities": "SRD-safe description" },
+       { "name": "Phase 2", "description": "...", "tactics": "...", "abilities": "..." }
+     ],
+     "minions": [ { "concept": "...", "role": "..." }, ... ],
+     "weaknesses": [ "..." ],
+     "story_hooks": [ "..." ]
+   }
+
+2) POST /api/map-sketch
+   Input JSON:
+   {
+     "system": "...",
+     "theme": "...",
+     "map_type": "dungeon|wilderness|city|station|weird",
+     "complexity": "small|medium|large"
+   }
+
+   Output JSON:
+   {
+     "title": "...",
+     "overview": "...",
+     "ascii_diagram": "optional simple ASCII layout or bullet-graph sketch",
+     "nodes": [
+       { "label": "A", "name": "...", "description": "...", "connections": ["B", "C"] },
+       ...
+     ]
+   }
+
+   Make sure ascii_diagram is small enough to render in a <pre>.
+
+3) POST /api/spell
+   Input JSON:
+   {
+     "system": "...",
+     "theme": "...",
+     "school": "attack|control|defense|healing|utility|illusion",
+     "tier": "low|mid|high",
+     "concept": "optional string"
+   }
+
+   Output JSON:
+   {
+     "name": "...",
+     "level_hint": "e.g. 'around 3rd level'",
+     "school_description": "...",
+     "casting_details": {
+       "time": "...",
+       "range": "...",
+       "components": "...",
+       "duration": "..."
+     },
+     "effect": "SRD-safe mechanical style text",
+     "flavor": "visual & thematic description",
+     "upgrade_notes": "how to scale up/down for other levels"
+   }
+
+   Ensure you do NOT quote copyrighted spells. Only SRD-style, generic mechanics.
+
+4) POST /api/calendar
+   Input JSON:
+   {
+     "system": "...",
+     "theme": "...",
+     "scope": "local|kingdom|world",
+     "span": "month|season|year"
+   }
+
+   Output JSON:
+   {
+     "calendar_name": "...",
+     "timeframe_label": "...",
+     "structure_notes": "e.g., '12 months of 30 days' or '3 moons influencing tides'",
+     "events": [
+       { "day_or_period": "...", "name": "...", "description": "...", "story_impact": "..." },
+       ...
+     ],
+     "long_term_threads": [ "..." ]
+   }
+
+5) POST /api/tavern
+   Input JSON:
+   {
+     "system": "...",
+     "theme": "...",
+     "tavern_type": "tavern|bar|cantina|weird",
+     "reputation": "friendly|rough|elite|secretive"
+   }
+
+   Output JSON:
+   {
+     "name": "...",
+     "establishment_type": "...",
+     "exterior": "...",
+     "interior": "...",
+     "staff": [
+       { "role": "owner", "name": "...", "personality": "...", "secret": "..." },
+       { "role": "bartender", ... },
+       ...
+     ],
+     "regulars": [
+       { "name": "...", "description": "...", "hook": "..." },
+       ...
+     ],
+     "menu": {
+       "drinks": [ "name – brief description", ... ],
+       "food": [ "name – brief description", ... ],
+       "specials": [ ... ]
+     },
+     "events": [
+       "weekly brawl night", "underground fight ring", "open mic for bards", ...
+     ],
+     "adventure_hooks": [ "..." ]
+   }
+
+   Theme examples:
+   - fantasy → inns, mead halls, roadside taverns.
+   - gothic horror → gloomy inns, candlelit parlors.
+   - cyberpunk → neon bars, VR clubs, underground speakeasies.
+   - space → starport cantinas, station bars.
+   - post_apoc → mutant bars, scrap dens.
+   - weird → impossible lounges, dream bars.
+
+==================================================================
+STEP 4 – Frontend JS wiring for Tier 3 + 4 tools
+==================================================================
+In your main JS file:
+
+1. Locate the global:
+   - systemSelect (TTRPG System)
+   - themeSelect (Theme / Genre)
+   or equivalent.
+
+2. For each tool, add a click handler similar to existing generators:
+
+BOSS:
+- Read:
+  - system = systemSelect.value
+  - theme = themeSelect.value
+  - boss_role = #boss-role
+  - party_level = #boss-party-level
+  - tone = #boss-tone
+- POST to /api/boss with JSON body.
+- Show loading in #boss-status, disable button.
+- On success: render JSON to #boss-result as HTML:
+  - Name & title
+  - Lair section
+  - Phases (with headings)
+  - Minions list
+  - Weaknesses
+  - Hooks
+- On error: show error in #boss-status.
+
+MAP SKETCH:
+- Read system, theme, map_type, complexity.
+- POST to /api/map-sketch.
+- Render title, overview, a <pre> for ascii_diagram if present, and bullet list of nodes & connections.
+
+SPELL:
+- Read system, theme, school, tier, concept.
+- POST to /api/spell.
+- Render a spell card: name, level hint, casting details, effect, flavor, upgrade notes.
+
+CALENDAR:
+- Read system, theme, scope, span.
+- POST to /api/calendar.
+- Render calendar_name and timeframe_label as headings.
+- Render events as a vertical list with date/period + description + story impact.
+- Render long_term_threads as bullet list.
+
+TAVERN:
+- Read system, theme, tavern_type, reputation.
+- POST to /api/tavern.
+- Render tavern name & type.
+- Show exterior & interior descriptions.
+- List staff and regulars with bullet points.
+- Render menu as nested lists.
+- Render events and adventure_hooks.
+
+Always:
+- Disable the button while waiting.
+- Restore button text afterwards.
+- Handle fetch errors gracefully.
+
+==================================================================
+STEP 5 – SRD safety & non-regression
+==================================================================
+- All text must avoid:
+  - Official D&D settings (no Forgotten Realms names, etc.).
+  - Non-SRD named spells or monsters.
+  - Specific IP names from other games (Warhammer, Shadowrun, etc.).
+- Keep all existing System & Legal content unchanged.
+- Do not remove or alter any existing generators or endpoints.
+
+After implementation, test:
+- Each new tool with at least:
+  - Fantasy theme
+  - Cyberpunk theme
+  - Space Opera theme
+  - Gothic or Cosmic Horror theme
+  - Post-Apocalyptic theme
+  - Weird / Surreal theme
+
+Confirm:
+- Outputs feel appropriately flavored.
+- No console errors in browser.
+- Mobile layout remains usable.
+
+Make all code changes consistent with existing style and structure.

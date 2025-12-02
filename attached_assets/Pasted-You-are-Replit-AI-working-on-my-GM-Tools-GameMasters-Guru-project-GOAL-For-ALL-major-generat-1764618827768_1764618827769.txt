@@ -1,0 +1,169 @@
+You are Replit AI working on my GM Tools / GameMasters.Guru project.
+
+GOAL:
+For ALL major generators (NPC, Quest, Encounter, Location, Dungeon, etc.), implement a SIMPLE vs ADVANCED mode in the UI so users are not hit with a “wall of options”, without changing underlying generator logic.
+
+SIMPLE MODE:
+- Default view.
+- Uses current GeneratorContext (system/theme/tag packs/etc.) as already wired.
+- Shows only 2–4 high-level controls per generator.
+- Big “Generate” button.
+
+ADVANCED MODE:
+- Shows ALL existing dropdowns, checkboxes, tag packs, presets, etc.
+- For power users only.
+- Fully reuses existing wiring (no behavior change, just visibility).
+
+======================================================================
+STEP 1 — IDENTIFY GENERATOR UI PANELS
+======================================================================
+Find the UI components / views for:
+- NPC generator
+- Quest generator
+- Encounter generator
+- Location generator
+- Dungeon / Map generator
+
+(Whatever files currently render large blocks of dropdowns/tag pack checkboxes for these generators — do NOT rename or relocate them, just enhance them.)
+
+For each panel, you will:
+- Wrap the existing mass of options in an “Advanced” section.
+- Add a Simple/Advanced toggle.
+- Expose only a small curated subset of controls in Simple mode.
+
+======================================================================
+STEP 2 — ADD SIMPLE/ADVANCED TOGGLE STATE
+======================================================================
+In each generator panel component:
+
+- Introduce a local state flag, e.g.:
+  - isAdvanced: boolean = false (default)
+- Render a small toggle UI at the top of the panel, e.g.:
+
+  [● Simple]  [○ Advanced]
+
+Implementation details:
+- Simple = isAdvanced === false
+- Advanced = isAdvanced === true
+- Clicking either label updates isAdvanced accordingly.
+
+Use consistent styling across all generator panels:
+- Same toggle component
+- Same labels (“Simple”, “Advanced”)
+
+You can implement a shared small component (e.g. GeneratorModeToggle) and reuse it.
+
+======================================================================
+STEP 3 — DEFINE SIMPLE MODE CONTROLS PER GENERATOR
+======================================================================
+For EACH generator type, pick a few HIGH-LEVEL controls out of the existing ones and show only those when isAdvanced === false.
+
+NPC:
+- Show:
+  - “Role” (a small dropdown or tag: Villager, Merchant, Soldier, Criminal, Noble, Mystic)
+  - “Tone” slider or dropdown (Light / Neutral / Dark)
+  - “Danger / Importance” (Low / Medium / High)
+- Hide all explicit tag pack lists, raw theme/system selectors, etc. in Simple mode.
+
+Quest:
+- Show:
+  - “Quest Type” (Investigation / Escort / Dungeon / Social / Heist)
+  - “Stakes” (Low / Medium / High)
+  - “Tone” (Heroic / Neutral / Grim)
+- Hide raw tag pack and system/theme knobs.
+
+Encounter:
+- Show:
+  - “Danger level” (Easy / Standard / Hard / Deadly)
+  - “Encounter type” (Combat / Social / Hazard / Mixed)
+- Hide biome overrides, detailed filters, and tag packs.
+
+Location:
+- Show:
+  - “Location type” (Town / Dungeon / Wilderness / Space Station / Urban)
+  - “Tone” (Safe / Tense / Hostile)
+- Hide detailed theme/tag controls.
+
+Dungeon / Map:
+- Show:
+  - “Dungeon Size” (Tiny / Small / Medium / Large)
+  - “Danger level” (Easy / Standard / Hard / Deadly)
+  - “Environment” (auto-filled from region but overrideable)
+- Hide all detailed biome, tag pack, and style lists.
+
+IMPORTANT:
+- In SIMPLE mode, these few controls should still modify GeneratorContext or generator options exactly as the existing detailed controls do (just through a smaller subset).
+- Example: “Dungeon Size = Medium” should map to whatever existing options you already have for room count, difficulty scaling, etc.
+
+======================================================================
+STEP 4 — WRAP EXISTING OPTIONS AS ADVANCED SECTION
+======================================================================
+For each generator panel:
+
+- Take the existing “wall of options” (all the current dropdowns, tag packs, presets, detailed sliders) and wrap them in a container, e.g.:
+
+  <div class="advanced-options" hidden={!isAdvanced}>
+    <!-- all existing controls here -->
+  </div>
+
+- Do NOT change the wiring of these advanced controls:
+  - They should still update the same underlying state/context they always did.
+  - They are simply hidden when isAdvanced === false.
+
+- In template/JSX/render logic:
+  - If isAdvanced === false:
+    - Hide .advanced-options container.
+    - Show only the Simple controls.
+  - If isAdvanced === true:
+    - Show both (Simple controls can stay visible) OR put Simple values as defaults / overrides.
+    - The safest approach: let advanced controls override simple defaults once the user touches them.
+
+======================================================================
+STEP 5 — GENERATE BUTTON BEHAVIOR
+======================================================================
+Generate button(s) must:
+
+- Work identically in Simple and Advanced modes:
+  - Use the current GeneratorContext / options state.
+- In Simple mode:
+  - GeneratorContext is inferred from:
+    - Existing global system/theme context
+    - The few small Simple controls.
+  - Advanced-only options should fall back to sensible defaults.
+
+Ensure you are not creating separate “simple” and “advanced” APIs. They should both call the SAME existing generator functions.
+
+======================================================================
+STEP 6 — VISUAL POLISH & CONSISTENCY
+======================================================================
+- Make the Simple/Advanced toggle visually consistent across:
+  - NPC / Quest / Encounter / Location / Dungeon panels.
+- In Simple mode, leave plenty of whitespace to avoid feeling cramped.
+- In Advanced mode, keep existing layout but optionally add small headings:
+  - “System & Theme”
+  - “Tag Packs”
+  - “Special Options”
+so the user can visually parse the long list.
+
+======================================================================
+STEP 7 — TEST FLOW
+======================================================================
+For each generator:
+- Default load: panel opens in Simple mode.
+- Choose minimal options → generate → confirm results are valid and reflect Simple choices.
+- Switch to Advanced:
+  - Modify some tag packs and detailed options.
+  - Generate → confirm behavior matches the original advanced behavior.
+- Switch back and forth between Simple and Advanced without losing state unexpectedly (Simple values should seed Advanced; Advanced changes should be preserved when toggling back).
+
+======================================================================
+CONSTRAINTS
+======================================================================
+- Do NOT remove or break any existing generator options or logic.
+- Do NOT add new generator types.
+- Only add:
+  - Simple/Advanced UI state and toggle
+  - Minimal Simple controls that map onto existing option/state logic
+  - Visibility logic to hide/show the current “wall of options”.
+
+Implement Simple vs Advanced mode for ALL major generators exactly as described, keeping behavior the same while dramatically improving usability.

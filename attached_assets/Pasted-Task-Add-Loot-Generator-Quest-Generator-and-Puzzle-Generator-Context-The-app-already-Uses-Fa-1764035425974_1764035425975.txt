@@ -1,0 +1,293 @@
+Task: Add Loot Generator, Quest Generator, and Puzzle Generator
+
+Context:
+The app already:
+- Uses FastAPI backend and an async job pipeline.
+- Supports systems: “D&D 5e (SRD)” and “Pathfinder 2e”.
+- Generates creatures with Beast/Boss roles and CR/Level selection.
+- Uses OpenAI to generate structured JSON (stats, lore, etc.).
+- Has a “My …” style list/detail UI pattern and PDF generation via ReportLab.
+
+I want three new, fully integrated generators:
+1) Loot Generator
+2) Quest Generator
+3) Puzzle Generator
+
+All three should:
+- Reuse the existing system selector (D&D 5e (SRD), Pathfinder 2e).
+- Follow the same design patterns as our other features (endpoints, models, “My X” lists).
+- Be customizable by the user (difficulty, theme, scope, etc.).
+- Use structured JSON and be easy to extend later.
+- NOT involve any card/TCG-style layouts.
+
+Please implement the following.
+
+========================================
+GLOBAL DESIGN
+
+1. Common concepts:
+   - Systems: `DND_5E` (display: “D&D 5e (SRD)”), `PF2E` (display: “Pathfinder 2e”).
+   - All generators should accept:
+     - `system`
+     - `theme` or `tags` where relevant
+     - `difficulty` or `complexity` levels where relevant
+
+2. Data model pattern:
+   - For each of: Loot, Quest, Puzzle:
+     - Create a DB model (or equivalent) with:
+       - `id`
+       - `owner_user_id`
+       - `system`
+       - core fields (see sections below)
+       - `tags: List[str]` for filtering/extension
+       - `created_at`
+
+3. UI pattern:
+   - Add three new sections in the UI sidebar or main nav:
+     - “Loot”
+     - “Quests”
+     - “Puzzles”
+   - Each has:
+     - A generator form page.
+     - A “My …” list page.
+     - A detail view page.
+
+4. AI calls:
+   - For each generator:
+     - Use OpenAI to produce structured JSON.
+     - Include explicit system info in prompts (D&D 5e SRD vs PF2e).
+     - Avoid copying any closed content from official books.
+
+========================================
+1) LOOT GENERATOR
+
+Goal:
+Generate system-appropriate loot bundles (coins, mundane items, magic items, treasure parcels) with some customization, linked to the existing systems.
+
+UI:
+- New tab/section: “Loot Generator”.
+- Generator form inputs:
+  - `system`: D&D 5e (SRD) or Pathfinder 2e (reuse existing selector).
+  - `tier` (or “power level”):
+    - e.g., “Minor”, “Standard”, “Major”, “Epic”.
+  - `party_level_range`:
+    - e.g., a single integer or min/max (use a simple “Average Party Level” integer for v1).
+  - `loot_type`:
+    - e.g., “General Treasure”, “Boss Hoard”, “Dungeon Room Reward”, “Quest Reward”.
+  - `theme`:
+    - e.g., Fire, Frost, Undead, Fey, Celestial, Infernal, Arcane, Natural, etc.
+  - Optional:
+    - `associated_creature_id` or `dungeon_id` (if user wants loot tied to one of their creatures/dungeons; use these only as flavor/context in the prompt).
+
+Backend:
+- New model: `LootBundle`
+  - id
+  - owner_user_id
+  - system
+  - tier
+  - party_level (int or small range)
+  - loot_type
+  - theme
+  - contents (JSON)
+    - For D&D 5e (SRD):
+      - `coins` (breakdown: copper/silver/electrum/gold/platinum)
+      - `mundane_items` (list of names/descriptions)
+      - `magic_items` (list with name, rarity, simple mechanical effect text – original, not pulled from books)
+    - For PF2e:
+      - `currency` (gold/silver/copper, etc.)
+      - `mundane_items`
+      - `magic_items` (item level and traits, again original)
+  - `notes` or `lore` (short text)
+  - tags: List[str]
+  - created_at
+
+- New endpoint: POST `/api/loot`
+  - Input: system, tier, party_level, loot_type, theme, optional associated IDs.
+  - Behavior:
+    - Build a prompt describing:
+      - System (D&D 5e SRD vs PF2e).
+      - Party level and loot tier.
+      - Loot type (hoard, room reward, etc.).
+      - Theme.
+      - Any associated creature/dungeon.
+    - Ask AI to return structured JSON matching `contents` and a short `lore` string.
+    - Save as a LootBundle and return it.
+
+- New endpoint: GET `/api/loot`
+  - Return a paginated list of the user’s LootBundles.
+
+- New endpoint: GET `/api/loot/{id}`
+  - Return a single LootBundle with all details.
+
+- Optional PDF endpoint: GET `/api/loot/{id}/pdf`
+  - Use ReportLab to render:
+    - Title (Loot name or auto-generated label).
+    - System + tier + theme.
+    - Contents sections (coins, items).
+    - Lore/notes.
+
+UI Display:
+- “My Loot” list page:
+  - Show loot name (auto-label based on type + date), system, tier, theme.
+- Detail page:
+  - Show coins, items, and lore in a nicely formatted layout.
+
+========================================
+2) QUEST GENERATOR
+
+Goal:
+Generate short-to-medium TTRPG quests tied to creatures, dungeons, and loot, with adjustable scope.
+
+UI:
+- New tab/section: “Quests”.
+- Generator form inputs:
+  - `system`: D&D 5e (SRD) or Pathfinder 2e.
+  - `scope`:
+    - “Minor (1 session)”, “Standard (2–3 sessions)”, “Major (multi-session arc)”.
+  - Optional associations:
+    - `creature_id` (e.g., boss, villain, guardian).
+    - `dungeon_id` (location for the quest).
+    - `loot_id` (key treasure reward).
+  - `tone`:
+    - e.g., Heroic, Grimdark, Whimsical, Horror, Mystery.
+
+Backend:
+- New model: `Quest`
+  - id
+  - owner_user_id
+  - system
+  - scope
+  - tone
+  - associated ids (optional): creature_id, dungeon_id, loot_id
+  - `title` (string)
+  - `hook` (short “why the party cares”)
+  - `objective` (main goal)
+  - `steps` or `scenes`: list of:
+    - name
+    - description
+    - key conflicts / challenges
+  - `rewards`:
+    - narrative description of rewards (can reference loot bundle conceptually, but do NOT copy real magic items from books).
+  - tags: List[str]
+  - created_at
+
+- New endpoint: POST `/api/quests`
+  - Input: system, scope, tone, optional creature_id, dungeon_id, loot_id.
+  - Behavior:
+    - Build an AI prompt that instructs:
+      - Use the chosen system (D&D 5e SRD or PF2e) as the context, but output generic story content not stat blocks.
+      - Use scope and tone.
+      - If IDs are provided, treat the corresponding creature/dungeon/loot as central elements (boss, final location, key artifact, etc.).
+    - Ask AI to return structured JSON for:
+      - title, hook, objective, scenes/steps[], rewards description.
+    - Save as a `Quest` and return it.
+
+- New endpoints:
+  - GET `/api/quests` → Paginated list of user’s quests.
+  - GET `/api/quests/{id}` → Quest detail.
+
+- Optional PDF: GET `/api/quests/{id}/pdf`
+  - Render a GM-friendly document:
+    - Title, system, scope, tone.
+    - Hook, objective.
+    - Scenes/steps.
+    - Rewards.
+
+UI Display:
+- “My Quests” list:
+  - Show title, system, scope, tone.
+- Quest detail:
+  - Display hook, objective, scenes as a clear outline GM can run at the table.
+
+========================================
+3) PUZZLE GENERATOR
+
+Goal:
+Generate customizable puzzles for fantasy tabletop play: riddles, environmental puzzles, mechanisms, symbol puzzles, etc., with difficulty and theme control. No card mechanics.
+
+UI:
+- New tab/section: “Puzzles”.
+- Generator form inputs:
+  - `puzzle_type`:
+    - Riddle, Logic Puzzle, Environmental Puzzle, Mechanism/Device, Symbol/Pattern Puzzle, Social/Roleplay Puzzle.
+  - `difficulty`:
+    - Easy, Moderate, Hard, Deadly (Deadly meaning very punishing or dangerous, not actual RAW term).
+  - `theme`:
+    - Elements like: Arcane, Nature, Undead, Celestial, Infernal, Mechanical, Ancient Ruins, Fey, etc.
+  - Optional:
+    - `associated_creature_id`, `dungeon_id`, or `quest_id` to anchor the puzzle to something already created.
+
+Note: Puzzles should be system-agnostic but can optionally mention how success/failure might be handled in D&D 5e or PF2e in generic terms (e.g., “Skill checks” without referencing proprietary mechanics).
+
+Backend:
+- New model: `Puzzle`
+  - id
+  - owner_user_id
+  - puzzle_type
+  - difficulty
+  - theme
+  - associated ids (optional): creature_id, dungeon_id, quest_id
+  - `title` (short puzzle name)
+  - `description` (setup and environment)
+  - `challenge_text` (the riddle, puzzle description, or mechanism details)
+  - `solution` (clear explanation of how it’s solved)
+  - `hints`: list of 2–3 hint strings, increasing in explicitness
+  - `failure_consequences`:
+    - narrative description of what happens if the party fails (e.g., damage, alarm, lost opportunity, narrative twist)
+  - `success_outcome`:
+    - what happens when they succeed (door opens, secret reveals, safe passage, bonus reward, etc.)
+  - tags: List[str]
+  - created_at
+
+- New endpoint: POST `/api/puzzles`
+  - Input: puzzle_type, difficulty, theme, optional associated ids.
+  - Behavior:
+    - Build an AI prompt that:
+      - Describes puzzle_type, difficulty, and theme.
+      - Includes any associated creature/dungeon/quest context.
+      - Requests structured JSON:
+        - title, description, challenge_text, solution, hints[], failure_consequences, success_outcome.
+      - Asks for system-neutral language but optionally mentions skill check-style hooks like:
+        - “GM may call for Perception or Arcana checks in D&D 5e or similar checks in PF2e,” without using any proprietary text.
+    - Save as `Puzzle` and return it.
+
+- New endpoints:
+  - GET `/api/puzzles` → List of user’s puzzles.
+  - GET `/api/puzzles/{id}` → Puzzle detail.
+
+- Optional PDF: GET `/api/puzzles/{id}/pdf`
+  - Render a GM document:
+    - Title, type, difficulty, theme.
+    - Description and challenge text.
+    - Solution and hints (maybe put hints on a separate section).
+    - Failure and success outcomes.
+
+UI Display:
+- “My Puzzles” list:
+  - Show title, type, difficulty, theme.
+- Puzzle detail:
+  - Show description, challenge text, solution, hints (perhaps hide solution/hints behind collapsible sections so GMs can show the puzzle on-screen without spoilers).
+
+========================================
+INTEGRATION & CUSTOMIZATION ALIGNMENT
+
+1. Tagging:
+   - All three entities (LootBundle, Quest, Puzzle) should support `tags` so we can:
+     - Filter by theme, difficulty, usage, etc.
+     - E.g., tags might include: "undead", "fire", "boss-reward", "social-puzzle".
+
+2. Cross-linking:
+   - Where IDs are optional (for creatures/dungeons/loot/quests), just store the IDs and rely on them for context in AI prompts when generating, and for UI cross-linking:
+     - On a Quest detail page, show the linked creature/dungeon/loot if present.
+     - On a Puzzle detail page, show any linked quest/dungeon/creature.
+
+3. Consistency:
+   - Use the same auth, owner_user_id, and “My X” patterns as the existing creature/encounter/feature implementations.
+   - Reuse the existing OpenAI client, async job pattern, and error handling where appropriate.
+
+4. NO Cards:
+   - Absolutely no card frames, TCG mechanics, or card export.
+   - These are pure TTRPG GM tools (loot, quests, puzzles) with text + optional PDFs.
+
+Please implement all of the above in a clean, modular way, reusing existing patterns from the creature generator and other features in the project.
+```0

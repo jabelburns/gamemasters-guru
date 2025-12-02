@@ -1,0 +1,135 @@
+You are Replit AI working on my GameMasters.guru site.
+
+GOAL:
+Add a new mascot image – a cyberpunk “Game Masters Guru” sitting behind a DM screen – to the main page hero, in a way that:
+- Looks good on desktop AND mobile
+- Does not break any existing layout or functionality
+- Matches the current dark theme and style of the site
+
+ASSUMPTIONS:
+- I will upload the final mascot image file into the project as:
+  /public/img/cyber-guru-dm.png
+- If that path doesn’t exist yet, create a sensible folder (e.g. /public/img/) and reference /img/cyber-guru-dm.png from HTML.
+- Use this alt text: "Cyberpunk Game Masters Guru behind a DM screen"
+
+IMPORTANT:
+- Do NOT remove or rename any existing sections, IDs, or JS hooks.
+- Do NOT change any backend code or APIs.
+- Only update the front-end (HTML/CSS/JS) to show the mascot in the hero area.
+
+====================================================================
+STEP 1 – Insert the mascot image into the main hero
+====================================================================
+1. Find the main hero section on the homepage (where the title “GameMasters.guru” / “AI toolbox for Game Masters” and the main description live).
+
+2. Wrap the hero content in a container that can support text + image side-by-side on desktop and stacked on mobile. For example:
+
+<div class="hero-container">
+  <div class="hero-text">
+    <!-- existing hero title, subtitle, buttons, etc. -->
+  </div>
+  <div class="hero-mascot">
+    <img src="/img/cyber-guru-dm.png"
+         alt="Cyberpunk Game Masters Guru behind a DM screen"
+         class="hero-mascot-image">
+  </div>
+</div>
+
+3. Make sure:
+   - Existing hero text is moved into `.hero-text` without changing its content.
+   - New image block `.hero-mascot` is added to the right of the text on desktop, and below the text on mobile.
+
+====================================================================
+STEP 2 – Add responsive CSS for the mascot
+====================================================================
+In the main CSS file (or wherever global styles are defined), add styles like:
+
+.hero-container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  flex-wrap: wrap;
+}
+
+.hero-text {
+  flex: 1 1 280px;
+  min-width: 260px;
+}
+
+.hero-mascot {
+  flex: 0 1 320px;
+  display: flex;
+  justify-content: center;
+}
+
+.hero-mascot-image {
+  max-width: 100%;
+  height: auto;
+  border-radius: 16px;
+  box-shadow: 0 0.75rem 2rem rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  object-fit: cover;
+}
+
+@media (max-width: 768px) {
+  .hero-container {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .hero-text {
+    text-align: center;
+  }
+
+  .hero-mascot {
+    margin-top: 1.5rem;
+  }
+}
+
+Adjust variable names to match the project’s existing naming conventions, but keep the behavior:
+- Side-by-side layout on larger screens
+- Stacked layout on smaller screens
+
+====================================================================
+STEP 3 – Keep the dark theme look
+====================================================================
+- Ensure the mascot image sits on top of the existing dark background; do NOT change the global background color.
+- If needed, add a subtle glow behind it to match neon/cyberpunk vibes, e.g.:
+
+.hero-mascot-image {
+  /* existing rules… */
+  background: radial-gradient(ellipse at center, rgba(120, 220, 255, 0.16), transparent 70%);
+}
+
+- Do NOT add bright white backgrounds or boxes that clash with the current theme.
+
+====================================================================
+STEP 4 – Accessibility & performance
+====================================================================
+1. Confirm the <img> has the alt text:
+   "Cyberpunk Game Masters Guru behind a DM screen"
+
+2. Set width/height attributes if possible (e.g. width="512" height="512") to help with layout stability, but keep CSS `max-width: 100%; height: auto;`.
+
+3. Make sure the image path is relative to however static assets are usually served (if the site uses a different static path, update `/img/cyber-guru-dm.png` accordingly).
+
+====================================================================
+STEP 5 – Sanity check
+====================================================================
+After implementing:
+
+- Desktop:
+  - Hero title + description + hero buttons still appear.
+  - Mascot image is visible to the right, scaled nicely, not squashed.
+- Mobile:
+  - Text appears first, then mascot image below it.
+  - No horizontal scrolling introduced.
+
+Do NOT modify any existing JS behavior or remove any hero buttons/CTAs.
+
+====================================================================
+FINAL NOTE
+====================================================================
+Implement all of the above HTML/CSS changes now. Do not wait for the image asset. If the image is missing, the page should still render cleanly with a broken-image placeholder that I can replace after uploading /img/cyber-guru-dm.png.

@@ -1,0 +1,285 @@
+You are Replit AI working on my GameMasters.Guru project.
+
+GOAL:
+Upgrade the Character Generator / QR Character Wizard to support a true “Custom Build” mode where:
+
+1) Players can MANUALLY build characters:
+   - Roll each ability score themselves (per system).
+   - Assign rolled scores to any stat they want.
+   - Pick ancestry/race, class/archetype, background, etc.
+   - See derived stats like HP and saving throws (or system equivalents).
+
+2) The existing fully-random generation still works as “Quick / Random” mode.
+
+3) Player characters NO LONGER collect “plot hooks” in the wizard. Hooks are for GMs, not players.
+
+IMPORTANT:
+- Do NOT delete existing quick generation logic.
+- Do NOT break existing system configs.
+- Do NOT remove saving or syncing; just enhance the character data.
+- Keep mechanics generic; use config-driven rules per system (no hardcoded tables all over the place).
+
+======================================================================
+STEP 1 — EXTEND CHARACTER MODEL FOR DERIVED STATS AND MODE
+======================================================================
+Find the central character type (GMGCharacter or similar). Extend it to support:
+
+- generationMode: "quick_random" | "custom_builder"
+- derivedStats: a generic sub-object for things like HP and saving throws.
+
+Example shape (adapt to your file):
+
+type GMGCharacter = {
+  id: string;
+  name: string;
+  systemId: string;
+  themeId?: string;
+  ancestryOrSpecies?: string;
+  archetypeOrClass?: string;
+  background?: string;
+  level?: number;
+  stats: { [statKey: string]: number };
+  derivedStats?: {
+    maxHP?: number;
+    currentHP?: number;
+    // generic saves / defenses, adapt naming:
+    save1Label?: string;
+    save1Value?: number;
+    save2Label?: string;
+    save2Value?: number;
+    save3Label?: string;
+    save3Value?: number;
+    // optionally AC / Defense:
+    defenseLabel?: string;
+    defenseValue?: number;
+  };
+  // personality?: string; // OPTIONAL: keep if you have it
+  // hooks?: string[]; // REMOVE from player-facing creation (see STEP 6)
+  tags: string[];
+  createdAt: string;
+  aiCharacterDetails?: any;
+  // other existing fields...
+};
+
+Do NOT break existing persistence; just add derivedStats and generationMode so they can be used going forward.
+
+======================================================================
+STEP 2 — ADD PER-SYSTEM DERIVED STAT CONFIG
+======================================================================
+In your CharacterSystemConfig (or equivalent config file where you define statKeys, archetypes, etc.), add derived stat rules for each system in a generic way.
+
+Extend the config type to include simple derivation hints, e.g.:
+
+interface CharacterSystemConfig {
+  systemId: string;
+  label: string;
+  statKeys: string[];
+  defaultLevel?: number;
+  archetypes: string[];
+  ancestries: string[];
+  backgrounds: string[];
+  statMode: "4d6_drop_lowest" | "3d6" | "2d6_plus_mods" | "point_buy" | "fixed_array";
+  fixedArrays?: number[][];
+
+  // NEW: derived stat hints
+  hpBasePerLevel?: number;           // base HP per level before stat mod
+  hpStatKey?: string;                // which stat affects HP
+  hpModifierPerPoint?: number;       // how much each point above/below average changes HP
+  saveConfigs?: {
+    save1Label: string;
+    save1StatKey?: string;
+    save2Label: string;
+    save2StatKey?: string;
+    save3Label: string;
+    save3StatKey?: string;
+  };
+  defenseConfig?: {
+    label: string;
+    base: number;
+    statKey?: string;
+    perPoint?: number;
+  };
+}
+
+Add reasonable generic configs for your major systems, such as:
+- d20-style: hpBasePerLevel, hpStatKey = "CON" or similar, hpModifierPerPoint.
+- Call of Cthulhu style: defense based on DEX or a single stat; HP from a couple stats.
+- Cyberpunk-like: defense from Body/Reflex, HP from Body/Toughness.
+
+KEEP THIS GENERIC. Do not hardcode proprietary table text. Just use simple formulas per system using stats.
+
+======================================================================
+STEP 3 — ADD CHARACTER GENERATION MODE: QUICK vs CUSTOM
+======================================================================
+In the character generator UI (GM side) and the player QR wizard, add a new control early in the flow (ideally on the first step):
+
+A simple toggle or radio group:
+
+- Option A: Quick / Random
+  - Uses your existing auto-generation behavior.
+- Option B: Custom Build (Manual)
+  - Activates the manual stat rolling and assignment flow.
+
+Implementation detail:
+- Add a field in wizard state like `characterGenerationMode: "quick_random" | "custom_builder"`.
+- Default:
+  - If you want to keep existing behavior, default to "quick_random".
+  - Or, if this tool is meant to be player-centric, default to "custom_builder".
+
+When the user selects Custom Build, the wizard should:
+- Skip any “fully auto generate everything” logic.
+- Use the new stat rolling & assignment UI described next.
+
+======================================================================
+STEP 4 — CUSTOM STAT ROLL & ASSIGN UI
+======================================================================
+In the wizard step where ability scores are handled, support two different behaviors:
+
+1) QUICK / RANDOM mode:
+   - Keep your existing method: auto-generate stats and show them.
+
+2) CUSTOM BUILD mode:
+   - Show a stat table with one row per statKey from the current CharacterSystemConfig.
+   - For each stat, show:
+     - Stat name
+     - Current value (editable numeric input)
+     - A “Roll” button that rolls an appropriate method for the current system, e.g.:
+       - d20 / fantasy style: 4d6-drop-lowest or 3d6.
+       - Others: 2d6+modifier or 3d6 depending on config.statMode.
+   - Also include:
+     - “Roll All” button to roll a full set of scores.
+     - Optional “Rolled Values Pool” where rolled stats appear and can be clicked to assign to stats (classic D&D style).
+   - Allow manual overrides:
+     - Fields are still numeric inputs that the user can edit even after rolling.
+
+Minimal behavior for now:
+- Pressing “Roll All” populates all stats based on statMode.
+- Players can change values manually.
+
+Be sure that the final stats object (`characterDraft.stats`) is updated every time a stat value changes (roll or manual edit).
+
+======================================================================
+STEP 5 — COMPUTE DERIVED STATS (HP, SAVES, DEFENSE) AFTER STATS
+======================================================================
+After the stat step (or whenever stats change in Custom Build mode), compute derivedStats based on CharacterSystemConfig:
+
+Add a helper like:
+
+function computeDerivedStats(systemConfig: CharacterSystemConfig, stats: Record<string, number>, level: number): DerivedStats {
+  const derived: any = {};
+
+  // HP
+  if (systemConfig.hpBasePerLevel && systemConfig.hpStatKey) {
+    const base = systemConfig.hpBasePerLevel * (level || 1);
+    const statValue = stats[systemConfig.hpStatKey] || 0;
+    const delta = statValue - 10; // assume 10 as "average" baseline
+    const perPoint = systemConfig.hpModifierPerPoint ?? 0;
+    const hpBonus = delta * perPoint;
+    const maxHP = Math.max(1, Math.round(base + hpBonus));
+    derived.maxHP = maxHP;
+    derived.currentHP = maxHP;
+  }
+
+  // Saves
+  if (systemConfig.saveConfigs) {
+    const sc = systemConfig.saveConfigs;
+    if (sc.save1Label) {
+      derived.save1Label = sc.save1Label;
+      derived.save1Value = sc.save1StatKey ? (stats[sc.save1StatKey] || 0) : 0;
+    }
+    if (sc.save2Label) {
+      derived.save2Label = sc.save2Label;
+      derived.save2Value = sc.save2StatKey ? (stats[sc.save2StatKey] || 0) : 0;
+    }
+    if (sc.save3Label) {
+      derived.save3Label = sc.save3Label;
+      derived.save3Value = sc.save3StatKey ? (stats[sc.save3StatKey] || 0) : 0;
+    }
+  }
+
+  // Defense/AC
+  if (systemConfig.defenseConfig) {
+    const dc = systemConfig.defenseConfig;
+    const statValue = dc.statKey ? (stats[dc.statKey] || 0) : 0;
+    const delta = statValue - 10;
+    const perPoint = dc.perPoint ?? 0;
+    const def = dc.base + (delta * perPoint);
+    derived.defenseLabel = dc.label;
+    derived.defenseValue = Math.round(def);
+  }
+
+  return derived;
+}
+
+Hook this into:
+- When finishing the stat step in Custom Build mode.
+- When finalizing characterDraft before saving, ensure derivedStats = computeDerivedStats(config, stats, level).
+
+This is intentionally generic; you can tweak per system in config without rewriting logic.
+
+======================================================================
+STEP 6 — REMOVE PLOT HOOKS FROM PLAYER CHARACTER FLOW
+======================================================================
+Right now, your character wizard likely includes a step for “hooks” or “why they adventure” meant to tie into DM prep.
+
+Per requirement: characters do NOT need plot hooks; that’s DM territory.
+
+Adjust as follows:
+
+1) In the player-facing Character Wizard:
+   - Remove any step that asks for:
+     - “Hooks”
+     - “Why they adventure”
+     - “Ties to the world” as required inputs.
+   - Do NOT store hooks from the player wizard.
+
+2) In the GM-facing view, you may optionally:
+   - Show an editable “GM Notes” or “Hooks” field on the character detail panel.
+   - This field should not be required and should be considered GM-only metadata, not part of the player’s build step.
+
+3) In the GMGCharacter model:
+   - If you currently have `hooks: string[]`, either:
+     - Keep it, but only editable from GM tools, not via the player wizard.
+     - Or remove it from serialized player-facing creation entirely and keep GM notes separate.
+
+The key change: Player wizard no longer asks for plot hooks.
+
+======================================================================
+STEP 7 — FINAL WIZARD FLOW BEHAVIOR SUMMARY
+======================================================================
+After all changes, the wizard should behave like this:
+
+1) Step 0: Choose system (or use campaign default) and generation mode:
+   - Option: Quick / Random
+   - Option: Custom Build (Manual)
+
+2) Step 1: Name, ancestry/species, archetype/class, background.
+   - Uses per-system config for options.
+
+3) Step 2: Stats
+   - QUICK mode: auto-filled stats, maybe with a “reroll all” button.
+   - CUSTOM mode: per-stat rows with Roll buttons, manual edit, possibly rolled pool assignment.
+
+4) Step 3: Derived Stats (either implicit or visible as a review section):
+   - HP, saves/defenses computed from config + stats + level.
+   - Player may see them, but not directly edit, unless you want a manual override field.
+
+5) Step 4: Review & Save
+   - Shows all final fields: name, system, ancestry, archetype, stats, derived stats, background.
+   - On Save:
+     - `generationMode` is set appropriately.
+     - `derivedStats` is computed and saved.
+     - Character is saved locally and synced to GM like before.
+
+No step should require plot hooks from the player.
+
+======================================================================
+STEP 8 — CONSTRAINTS
+======================================================================
+- Do NOT remove the existing random/quick generation; just treat it as “Quick / Random” mode.
+- Do NOT lock users into a particular system; they should still pick system per campaign and config.
+- Do NOT introduce system-branded rules text that’s copied from rulebooks; keep formulas generic and config-driven.
+- Ensure all existing character syncing endpoints still function with the new fields present.
+- Make sure older characters without derivedStats still display safely (fallbacks in GM view).
+
+Implement ALL steps above so the Character Generator and QR wizard support a true Custom Build mode with per-stat rolling and assignment, derived stats, and no player-side plot hooks.

@@ -1,0 +1,112 @@
+You are Replit AI working on my GameMasters.Guru project.
+
+GOAL:
+Upgrade the homepage hero section and theme system so that existing WIZARD MASCOTS appear at the top of the page and the entire hero area shifts visually based on the selected theme.
+
+We already HAVE a set of mascots, one per theme, stored in the codebase under theme assets. DO NOT generate new images; use the existing ones. The theme dropdown already loads theme-specific assets lower in the page — we now need these mascots in the HERO instead.
+
+===================================================================
+PART 1 — NEW HERO LAYOUT
+===================================================================
+Modify the homepage hero section into a two-column layout:
+
+LEFT COLUMN:
+- Title (GameMasters.Guru)
+- Subtitle: “Prep tonight’s session in 10 minutes. 20+ GM tools. One control screen.”
+- Primary CTA: “Prep Tonight’s Session”
+- Secondary CTA: “Open GM Screen”
+- Tertiary CTA: “View My Campaigns”
+
+RIGHT COLUMN:
+- Large mascot image (350–500px depending on screen)
+- Positioned top-right of hero
+- Slight overlap into main area (z-index above background)
+- Smooth fade/slide when theme changes
+
+Make it responsive:
+- On mobile, mascot goes ABOVE text and centered.
+- On desktop, mascot stays top-right.
+
+===================================================================
+PART 2 — THEME DEFAULT & REMEMBERED THEME
+===================================================================
+1. Default theme on first load: FANTASY.
+2. Save theme changes to localStorage under key: "gmg_theme".
+3. On page load, apply stored theme instantly before render to avoid flashing.
+
+===================================================================
+PART 3 — APPLY THEME CLASSES TO BODY
+===================================================================
+Add the following classes to <body> or the main <div> wrapper:
+
+theme-fantasy
+theme-scifi
+theme-cyberpunk
+theme-horror
+theme-space
+theme-western
+theme-whimsical
+theme-neutral
+
+When a theme is selected, remove all others and apply only the active one.
+
+===================================================================
+PART 4 — THEME-SPECIFIC STYLING
+===================================================================
+For each theme class, add:
+
+BACKGROUND:
+- Use existing theme textures already in assets.
+- Fantasy: parchment / soft brown paper texture.
+- Sci-fi: grid, starfield, or circuit texture.
+- Cyberpunk: neon glitch grid texture.
+- Horror: grain/grunge texture.
+- Space: nebula/stars texture.
+- Western: dusty sunset texture.
+- Whimsical: pastel paper texture.
+
+ACCENT COLORS:
+- Apply CSS variables for button shadows, link colors, and hero border glow.
+
+MASCOT:
+- Load the theme’s mascot image:
+  Mascot map:
+    fantasy → assets/mascots/fantasy.png
+    scifi → assets/mascots/scifi.png
+    cyberpunk → assets/mascots/cyberpunk.png
+    horror → assets/mascots/horror.png
+    space → assets/mascots/space.png
+    western → assets/mascots/western.png
+    whimsical → assets/mascots/whimsical.png
+    neutral → assets/mascots/neutral.png
+
+===================================================================
+PART 5 — SMOOTH MASCOT TRANSITIONS
+===================================================================
+When theme changes:
+- Fade out old mascot (150–250ms)
+- Swap src
+- Fade in new mascot
+
+Use CSS transitions:
+opacity 0 → opacity 1.
+
+===================================================================
+PART 6 — RESTRUCTURE QUICK PREP SECTION (OPTIONAL)
+===================================================================
+Replace old NPC/Encounter/Location 3-step with:
+
+Step 1 — Pick Your Style (preset + theme)
+Step 2 — Generate Session Kit (existing session prep function)
+Step 3 — Open GM Screen (buttons already present)
+
+Place this immediately BELOW the hero.
+
+===================================================================
+PART 7 — DO NOT BREAK EXISTING FUNCTIONALITY
+===================================================================
+- Keep the current theme dropdown exactly as-is functionally.
+- Keep all tools, navigation, and campaign systems untouched.
+- Only modify the homepage hero, theme visuals, mascot placement, and optional new 3-step prep rail.
+
+Implement all parts above now.

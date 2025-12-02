@@ -1,0 +1,101 @@
+You are Replit AI working on my GameMasters.Guru project. Implement a full UI cleanup system for all generators. This change must: (1) Add a central GMGGeneratorConfig that defines which dropdowns appear in SIMPLE mode for each generator. (2) Make SIMPLE mode automatically hide irrelevant controls while ADVANCED mode still shows everything. (3) Ensure the Beast/Boss Role selector ONLY appears for the Creature/Monster generator. (4) Reduce “wall of dropdowns” clutter everywhere. (5) Keep all generator logic and outputs unchanged (UI only).
+
+STEP 1 — CREATE GLOBAL CONFIG. Create /frontend/js/generatorConfig.js and load it BEFORE generatorModeToggle.js. Add the following object EXACTLY:
+
+window.GMGGeneratorConfig = {
+  creatures:     { showSystem: true,  showTheme: true,  showDanger: true,  showEnvironment: true,  showRole: true,  showTagPacks: false },
+  boss:          { showSystem: true,  showTheme: true,  showDanger: true,  showEnvironment: true,  showRole: false, showTagPacks: false },
+  loot:          { showSystem: true,  showTheme: true,  showDanger: false, showEnvironment: false, showRole: false, showTagPacks: false },
+  items:         { showSystem: true,  showTheme: true,  showDanger: false, showEnvironment: false, showRole: false, showTagPacks: false },
+  spells:        { showSystem: true,  showTheme: true,  showDanger: false, showEnvironment: false, showRole: false, showTagPacks: false },
+  encounters:    { showSystem: false, showTheme: true,  showDanger: true,  showEnvironment: true,  showRole: false, showTagPacks: false },
+  quests:        { showSystem: false, showTheme: true,  showDanger: true,  showEnvironment: false, showRole: false, showTagPacks: false },
+  dungeons:      { showSystem: false, showTheme: true,  showDanger: true,  showEnvironment: true,  showRole: false, showTagPacks: false },
+  townHub:       { showSystem: false, showTheme: true,  showDanger: false, showEnvironment: true,  showRole: false, showTagPacks: false },
+  worldBuilder:  { showSystem: false, showTheme: true,  showDanger: false, showEnvironment: false, showRole: false, showTagPacks: false },
+  factions:      { showSystem: false, showTheme: true,  showDanger: false, showEnvironment: false, showRole: false, showTagPacks: false },
+  names:         { showSystem: false, showTheme: true,  showDanger: false, showEnvironment: false, showRole: false, showTagPacks: false },
+  puzzles:       { showSystem: false, showTheme: true,  showDanger: false, showEnvironment: false, showRole: false, showTagPacks: false },
+  mapSketch:     { showSystem: false, showTheme: true,  showDanger: false, showEnvironment: true,  showRole: false, showTagPacks: false }
+};
+
+STEP 2 — UPDATE HTML WRAPPERS. For EVERY generator UI, wrap the existing dropdowns in identifiable containers WITHOUT changing internal HTML. Use the following class conventions:
+
+For system dropdown: <div class="generator-control generator-control-system" data-generator="GENERATOR_ID">...</div>
+For theme dropdown: <div class="generator-control generator-control-theme" data-generator="GENERATOR_ID">...</div>
+For danger/difficulty: <div class="generator-control generator-control-danger" data-generator="GENERATOR_ID">...</div>
+For environment/biome: <div class="generator-control generator-control-environment" data-generator="GENERATOR_ID">...</div>
+For beast/boss role: ONLY in creature generator: <div class="generator-control generator-control-role" data-generator="creatures">...</div>
+For tag pack/microtag selectors: <div class="generator-control generator-control-taggroups" data-generator="GENERATOR_ID">...</div>
+
+Use the correct GENERATOR_ID as defined in GMGGeneratorConfig.
+
+STEP 3 — CREATE UI HELPER. Make /frontend/js/generatorUI.js with:
+
+window.GMGGeneratorUI = {
+  applyConfigForGenerator(generatorId, isAdvanced) {
+    const cfg = window.GMGGeneratorConfig?.[generatorId];
+    const ctrls = document.querySelectorAll('.generator-control[data-generator="' + generatorId + '"]');
+    ctrls.forEach(ctrl => {
+      if (!cfg) { ctrl.style.display=''; return; }
+      if (isAdvanced) { ctrl.style.display=''; return; }
+      if (ctrl.classList.contains('generator-control-system'))        ctrl.style.display = cfg.showSystem ? '' : 'none';
+      else if (ctrl.classList.contains('generator-control-theme'))     ctrl.style.display = cfg.showTheme ? '' : 'none';
+      else if (ctrl.classList.contains('generator-control-danger'))    ctrl.style.display = cfg.showDanger ? '' : 'none';
+      else if (ctrl.classList.contains('generator-control-environment')) ctrl.style.display = cfg.showEnvironment ? '' : 'none';
+      else if (ctrl.classList.contains('generator-control-role'))      ctrl.style.display = cfg.showRole ? '' : 'none';
+      else if (ctrl.classList.contains('generator-control-taggroups')) ctrl.style.display = cfg.showTagPacks ? '' : 'none';
+      else ctrl.style.display = '';
+    });
+  }
+};
+
+STEP 4 — CONNECT SIMPLE/ADVANCED TOGGLE. In generatorModeToggle.js:
+
+Inside setMode(generatorId, isAdvanced), AFTER updating layout, add:
+
+if (window.GMGGeneratorUI) GMGGeneratorUI.applyConfigForGenerator(generatorId, isAdvanced);
+
+Inside init(generatorId, options), after determining initial mode:
+
+if (window.GMGGeneratorUI) GMGGeneratorUI.applyConfigForGenerator(generatorId, startingModeIsAdvanced);
+
+STEP 5 — ENSURE EACH GENERATOR CALLS init(). In routing/showSubView logic, ensure init() is called for each generator using the correct ID:
+
+creatures
+boss
+loot
+items
+spells
+encounters
+quests
+dungeons
+townHub
+worldBuilder
+factions
+names
+puzzles
+mapSketch
+
+Example:
+
+showSubView('creatureView', () => {
+  GeneratorModeToggle.init('creatures', {
+    simpleControlsId: 'creatureSimpleControls',
+    advancedOptionsId: 'creatureAdvancedOptions'
+  });
+});
+
+Repeat for all generators with correct IDs.
+
+STEP 6 — ENFORCE CREATURE-ONLY ROLE SELECTOR. Ensure ONLY the creature generator uses the class generator-control-role. Because GMGGeneratorConfig.creatures has showRole:true and all others false, the Role selector automatically appears only for the creature generator in SIMPLE mode.
+
+RESULT:
+• Simple mode becomes clean and generator-specific.  
+• Advanced mode still exposes 100% of controls.  
+• Creature generator uniquely shows Beast/Boss role selector.  
+• Quest/Encounter/Dungeon generators become clean and focused.  
+• Town/World/Names/Puzzles no longer show unnecessary system/tag controls.  
+• Entire app becomes easier to navigate with no change to underlying generator logic.
+
+Implement ALL changes exactly.

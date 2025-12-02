@@ -1,0 +1,108 @@
+modules = ["nodejs-20", "python-3.11", "postgresql-16"]
+[agent]
+expertMode = true
+
+[nix]
+channel = "stable-25_05"
+packages = ["cargo", "freetype", "glibcLocales", "hdf5", "libaom", "libde265", "libheif", "libiconv", "libxcrypt", "nasm", "rustc", "unzip", "x265", "zip"]
+
+[workflows]
+runButton = "Project"
+
+[[workflows.workflow]]
+name = "Project"
+mode = "parallel"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "FastAPI Backend"
+
+[[workflows.workflow]]
+name = "FastAPI Backend"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "uvicorn app.main:app --host 0.0.0.0 --port 5000 --reload"
+waitForPort = 5000
+
+[workflows.workflow.metadata]
+outputType = "webview"
+
+[[ports]]
+localPort = 5000
+externalPort = 80
+
+[[ports]]
+localPort = 33743
+externalPort = 6800
+
+[[ports]]
+localPort = 34605
+externalPort = 3001
+
+[[ports]]
+localPort = 34855
+externalPort = 5000
+
+[[ports]]
+localPort = 34953
+externalPort = 6000
+
+[[ports]]
+localPort = 35083
+externalPort = 8099
+
+[[ports]]
+localPort = 35497
+externalPort = 8080
+
+[[ports]]
+localPort = 35805
+externalPort = 3002
+
+[[ports]]
+localPort = 36469
+externalPort = 4200
+
+[[ports]]
+localPort = 36615
+externalPort = 8081
+
+[[ports]]
+localPort = 37357
+externalPort = 8000
+
+[[ports]]
+localPort = 37433
+externalPort = 5173
+
+[[ports]]
+localPort = 37743
+externalPort = 3003
+
+[[ports]]
+localPort = 41377
+externalPort = 3000
+
+[[ports]]
+localPort = 45137
+externalPort = 8008
+
+[[ports]]
+localPort = 46173
+externalPort = 9000
+
+[deployment]
+deploymentTarget = "autoscale"
+run = ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "5000"]
+build = ["python", "scripts/run_migrations.py"]
+
+[objectStorage]
+defaultBucketID = "replit-objstore-118410ad-c71b-4f57-b135-4a1bb3f35d3b"
+
+[userenv]
+
+[userenv.shared]
+OBJECT_STORAGE_BUCKET = "BlindFaroffAmpersand"

@@ -1,0 +1,369 @@
+You are Replit AI working on the GameMasters.guru project
+at https://snap-beast-kit-jabelburns.replit.app.
+
+The Item Generator currently has:
+
+- A TTRPG System select (e.g., D&D 5e SRD 5.1).
+- A Theme / Genre dropdown with options like:
+  - Fantasy
+  - Dark Fantasy
+  - Mythic / Ancient
+  - Gothic Horror
+  - Cosmic Horror
+  - Urban Fantasy
+  - Modern / Urban
+  - Cyberpunk
+  - Space Opera
+  - Sci-Fi Frontier
+  - Robots & AI
+  - Post-Apocalyptic
+  - Weird / Surreal
+  - Any / Generic
+- An Item Type / Category select (Weapon, Armor, Consumable, Relic, Artifact, Other).
+
+GOAL
+Make the **Item Sub-Type** options change dynamically based on BOTH:
+- the selected **Theme / Genre**, and
+- the selected **Item Type / Category**.
+
+For example:
+- Theme = Fantasy + Weapon → swords, bows, daggers, axes.
+- Theme = Cyberpunk + Weapon → smartgun, monoblade, shock baton.
+- Theme = Space Opera + Armor → power armor, void suit, enviro-suit.
+- Theme = Robots & AI + Other → drones, hacking tools, data keys.
+
+Also:
+- Keep the existing Theme / Genre behavior that’s already used in the backend prompt.
+- If Theme = Any / Generic, use a neutral “generic” subtype set.
+- If there is no matching theme in our map, fall back to the generic subtype set.
+
+DO NOT break creature/dungeon/loot/quest/puzzle generators or theme behavior elsewhere.
+
+-------------------------------------------------------------
+STEP 1 – Identify the Theme / Genre select element
+-------------------------------------------------------------
+1. Find the Theme / Genre dropdown in the Item Generator UI.
+   - It’s labeled “Theme / Genre” in the screenshot.
+   - It already has the options shown (Fantasy, Dark Fantasy, Cyberpunk, etc.).
+
+2. Note the **actual `id` and `value` attributes** used there.  
+   - For example, the `id` might be `item-theme`, `theme-select`, or similar.
+   - The option `value`s might be like `fantasy`, `dark_fantasy`, `cyberpunk`, etc.
+   Use whatever is actually present in the current code.
+
+3. Whatever that `id` is, we will refer to it as `THEME_SELECT_ID` below.  
+   You must use the actual id from the code, not this placeholder.
+
+-------------------------------------------------------------
+STEP 2 – Add theme-aware subtype tables in JS
+-------------------------------------------------------------
+In the JS file that handles the Item Generator form logic:
+
+1. Keep (or add) a **generic** fallback subtype table keyed by category:
+
+const GENERIC_SUBTYPES = {
+  weapon: [
+    "Sword",
+    "Dagger",
+    "Axe",
+    "Mace",
+    "Spear",
+    "Bow",
+    "Crossbow",
+    "Hammer",
+    "Polearm",
+    "Whip"
+  ],
+  armor: [
+    "Helmet",
+    "Chestplate",
+    "Gauntlets",
+    "Leggings",
+    "Boots",
+    "Shield",
+    "Cloak",
+    "Bracers"
+  ],
+  consumable: [
+    "Potion",
+    "Poison",
+    "Scroll",
+    "Herb",
+    "Food",
+    "Torch",
+    "Elixir",
+    "Powder",
+    "Tonic"
+  ],
+  relic: [
+    "Holy Relic",
+    "Cursed Relic",
+    "Ancient Icon",
+    "Totem",
+    "Idol",
+    "Runed Tablet"
+  ],
+  artifact: [
+    "Legendary Artifact",
+    "Sentient Artifact",
+    "Worldshard",
+    "Primordial Relic"
+  ],
+  other: [
+    "Tool",
+    "Utility Item",
+    "Trinket",
+    "Bag of Components",
+    "Key",
+    "Map Fragment"
+  ]
+};
+
+2. Add a **THEMED_SUBTYPES** table keyed by THEME VALUE (you MUST match the actual option values from the Theme / Genre select) and then by category:
+
+// NOTE: replace keys like "fantasy", "dark_fantasy" etc.
+// with the actual option values used in the Theme / Genre select.
+const THEMED_SUBTYPES = {
+  fantasy: {
+    weapon: ["Sword", "Dagger", "Axe", "Mace", "Spear", "Longbow", "Crossbow"],
+    armor: ["Chainmail", "Plate Armor", "Leather Armor", "Shield", "Helm", "Cloak"],
+    consumable: ["Healing Potion", "Mana Potion", "Antidote", "Ration Pack", "Lantern Oil"],
+    relic: ["Holy Relic", "Ancient Icon", "Knight's Crest", "Sacred Chalice"],
+    artifact: ["Dragonforged Blade", "Orb of Ages", "Crown of Kings"],
+    other: ["Lockpick Set", "Rope & Grapple", "Enchanted Map", "Explorer's Kit"]
+  },
+  dark_fantasy: {
+    weapon: ["Cursed Blade", "Barbed Dagger", "Rusty Axe", "Executioner's Sword"],
+    armor: ["Spiked Armor", "Tarnished Plate", "Plague Mask", "Blackened Shield"],
+    consumable: ["Blood Vial", "Tainted Elixir", "Rotten Ration", "Grave Dust"],
+    relic: ["Bloodstained Relic", "Unhallowed Icon", "Torturer's Brand"],
+    artifact: ["Heart of the Black Sun", "Chains of Despair"],
+    other: ["Iron Shackles", "Torture Tools", "Ominous Music Box"]
+  },
+  mythic_ancient: {
+    weapon: ["Spear of Legends", "Heroic Sword", "Thunder Hammer", "Sun Spear"],
+    armor: ["Bronze Breastplate", "Laurel Helm", "Ceremonial Shield"],
+    consumable: ["Ambrosia", "Divine Nectar", "Oracle Incense"],
+    relic: ["Sacred Tablet", "Oracle Stone", "Relic of the First Hero"],
+    artifact: ["World-Tree Fragment", "Starforged Relic"],
+    other: ["Oracle Bones", "Mythic Standard", "Ancient Chariot Token"]
+  },
+  gothic_horror: {
+    weapon: ["Silver Dagger", "Vampire Hunter's Crossbow", "Stake & Mallet"],
+    armor: ["Longcoat Armor", "Reinforced Corset", "Plague Doctor Mask"],
+    consumable: ["Holy Water", "Laudanum Vial", "Blood-Tonic"],
+    relic: ["Crucifix Relic", "Saint's Bone Reliquary", "Haunted Mirror Shard"],
+    artifact: ["Portrait of Eternal Youth", "Cursed Music Box"],
+    other: ["Candle & Matchbox", "Investigator's Kit", "Ouija Planchette"]
+  },
+  cosmic_horror: {
+    weapon: ["Eldritch Knife", "Star-Ichor Rod", "Void-Touched Pistol"],
+    armor: ["Voidweave Suit", "Insulated Hazmat Gear", "Occult Ward Harness"],
+    consumable: ["Soothing Sedative", "Memory-Suppressant Serum", "Void Dust"],
+    relic: ["Non-Euclidean Idol", "Whispering Tome", "Black Stone Fragment"],
+    artifact: ["Eye of the Outer Void", "Reality-Anchor Device"],
+    other: ["Occult Toolset", "Star Chart", "Anomalous Sample Case"]
+  },
+  urban_fantasy: {
+    weapon: ["Enchanted Pistol", "Runed Baseball Bat", "Silver Knife", "Taser Wand"],
+    armor: ["Leather Jacket", "Kevlar Vest", "Ward-Scribed Hoodie"],
+    consumable: ["Energy Drink Charm", "Healing Shot", "Spell-Tagged Syringe"],
+    relic: ["Urban Talisman", "Subway Sigil", "Graffiti Fetish"],
+    artifact: ["City Heart Relic", "Neon Crown"],
+    other: ["Encrypted Smartphone", "Ghost-Hunting Kit", "Charm Bracelet"]
+  },
+  modern_urban: {
+    weapon: ["Handgun", "Assault Rifle", "Crowbar", "Combat Knife"],
+    armor: ["Kevlar Vest", "Riot Shield", "Motorcycle Leathers"],
+    consumable: ["Medkit", "Adrenaline Injector", "Ration Bar"],
+    relic: ["Historical Relic", "Old War Medal"],
+    artifact: ["Prototype Device", "Black Budget Gadget"],
+    other: ["Lockpick Set", "Hacking Rig", "Drones"]
+  },
+  cyberpunk: {
+    weapon: ["Smartgun", "Monoblade", "Shock Baton", "Cybernetic Claws"],
+    armor: ["Lightweave Jacket", "Subdermal Plating", "Optic Shield Visor"],
+    consumable: ["Stimpak", "Neuro-Booster", "Chrome Refill Cartridge"],
+    relic: ["Vintage Cyberdeck", "Corrupted Memory Shard"],
+    artifact: ["AI Core", "Black ICE Module"],
+    other: ["Hacking Tools", "Spy Drone", "Encrypted Data Key"]
+  },
+  space_opera: {
+    weapon: ["Plasma Rifle", "Laser Pistol", "Energy Sword"],
+    armor: ["Power Armor", "Void Suit", "Enviro-Suit"],
+    consumable: ["Oxygen Capsule", "Nano-Med Kit", "Ration Gel Pack"],
+    relic: ["Ancient Star Relic", "Precursor Beacon"],
+    artifact: ["Warp Core Fragment", "Relic of a Lost Empire"],
+    other: ["Star Map", "Translator Device", "Holo-Projector"]
+  },
+  sci_fi_frontier: {
+    weapon: ["Railgun", "Frontier Shotgun", "Mining Laser"],
+    armor: ["Dust-Resistant Armor", "Scout Enviro-Suit"],
+    consumable: ["Radiation Antidote", "Survival Ration", "Field Medkit"],
+    relic: ["Alien Fossil", "Unknown Tech Fragment"],
+    artifact: ["Terraformer Control Unit", "Ancient Beacon"],
+    other: ["Survey Drone", "Scanner Kit", "Beacon Marker"]
+  },
+  robots_ai: {
+    weapon: ["Pulse Emitter", "EMP Grenade", "Plasma Cutter"],
+    armor: ["Reinforced Chassis", "Reactive Plating"],
+    consumable: ["Coolant Cartridge", "Repair Nanites", "Battery Pack"],
+    relic: ["Old AI Core", "Obsolete Interface Port"],
+    artifact: ["Singularity Engine", "Self-Evolving Chip"],
+    other: ["Service Drone", "Diagnostic Kit", "Code Key"]
+  },
+  post_apocalyptic: {
+    weapon: ["Makeshift Spear", "Sawed-Off Shotgun", "Spiked Bat"],
+    armor: ["Scrap Armor", "Gas Mask Rig", "Radiation Poncho"],
+    consumable: ["Purified Water", "Rad-Away", "Mutant Stimulant"],
+    relic: ["Pre-War Relic", "Old World ID Badge"],
+    artifact: ["Vault Control Device", "Weather Reset Module"],
+    other: ["Geiger Counter", "Scavenger's Kit", "Duct Tape Roll"]
+  },
+  weird_surreal: {
+    weapon: ["Impossible Blade", "Laughing Gun", "Escher Staff"],
+    armor: ["Cloak of Shifting Colors", "Non-Euclidean Armor"],
+    consumable: ["Reality-Bending Candy", "Dream Tonic"],
+    relic: ["Mobius Idol", "Endless Mirror Shard"],
+    artifact: ["Pocket Universe in a Box", "Hourglass of Stolen Time"],
+    other: ["Talking Key", "Paradox Dice", "Door to Somewhere"]
+  },
+  any_generic: {
+    // For "Any / Generic" we just reuse the generic fallback.
+    weapon: GENERIC_SUBTYPES.weapon,
+    armor: GENERIC_SUBTYPES.armor,
+    consumable: GENERIC_SUBTYPES.consumable,
+    relic: GENERIC_SUBTYPES.relic,
+    artifact: GENERIC_SUBTYPES.artifact,
+    other: GENERIC_SUBTYPES.other
+  }
+};
+
+IMPORTANT:
+- You must align keys like `fantasy`, `dark_fantasy`, `cyberpunk`, etc.
+  with the actual `value` attributes from the Theme / Genre select.
+- If your current values are different (e.g., "Fantasy", "Dark Fantasy", "Space Opera" with spaces),
+  normalize them to lower_snake_case before lookup (see next step).
+
+-------------------------------------------------------------
+STEP 3 – Hook Theme + Category → Subtype select
+-------------------------------------------------------------
+1. Identify:
+   - Theme select element (THEME_SELECT_ID).
+   - Category select element (e.g. `item-category` or your current id).
+   - Subtype select element (`item-subtype`) and container.
+
+2. Add a helper to normalize theme values to keys used in THEMED_SUBTYPES:
+
+function normalizeThemeValue(raw) {
+  if (!raw) return "any_generic";
+  return raw
+    .toString()
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_"); // e.g. "Dark Fantasy" -> "dark_fantasy"
+}
+
+3. Add the update function:
+
+function updateItemSubtypes() {
+  const themeSelect = document.getElementById("THEME_SELECT_ID"); // replace with real id
+  const categorySelect = document.getElementById("item-category"); // or your category id
+  const subtypeSelect = document.getElementById("item-subtype");
+  const container = document.getElementById("subcategory-container");
+
+  if (!themeSelect || !categorySelect || !subtypeSelect || !container) return;
+
+  const rawTheme = themeSelect.value;
+  const themeKey = normalizeThemeValue(rawTheme);
+  const categoryKey = categorySelect.value; // e.g. "weapon", "armor", etc.
+
+  // Determine subtype list: themed if available, fallback to generic.
+  let subtypeList = [];
+
+  if (
+    THEMED_SUBTYPES[themeKey] &&
+    THEMED_SUBTYPES[themeKey][categoryKey] &&
+    THEMED_SUBTYPES[themeKey][categoryKey].length
+  ) {
+    subtypeList = THEMED_SUBTYPES[themeKey][categoryKey];
+  } else if (GENERIC_SUBTYPES[categoryKey]) {
+    subtypeList = GENERIC_SUBTYPES[categoryKey];
+  }
+
+  subtypeSelect.innerHTML = "";
+
+  subtypeList.forEach(name => {
+    const opt = document.createElement("option");
+    opt.value = name.toLowerCase().replace(/\s+/g, "_");
+    opt.textContent = name;
+    subtypeSelect.appendChild(opt);
+  });
+
+  container.style.display = subtypeList.length ? "block" : "none";
+}
+
+4. Wire it up:
+
+document.getElementById("item-category").addEventListener("change", updateItemSubtypes);
+document.getElementById("THEME_SELECT_ID").addEventListener("change", updateItemSubtypes);
+
+// Call once on load so it initializes when editing saved items.
+updateItemSubtypes();
+
+Remember to replace `THEME_SELECT_ID` with the actual id of your Theme / Genre dropdown.
+
+-------------------------------------------------------------
+STEP 4 – Ensure backend still receives theme/category/subtype
+-------------------------------------------------------------
+Your fetch call for the Item Generator should already send the theme.
+
+Ensure it now also sends:
+- category (item type)
+- subtype (selected subtype)
+
+Example body:
+
+body: JSON.stringify({
+  system,
+  category: categorySelect.value,
+  subtype: document.getElementById("item-subtype").value || null,
+  theme: document.getElementById("THEME_SELECT_ID").value,
+  // ...existing fields like rarity, name hints, etc.
+})
+
+Do NOT change the field name used by the backend for theme (keep whatever it currently expects).
+
+-------------------------------------------------------------
+STEP 5 – Keep backend prompt logic but mention subtype explicitly
+-------------------------------------------------------------
+In the backend item-generation code:
+- You already use theme in the prompt.
+- Now ensure you also mention category + subtype:
+
+Example (pseudo):
+
+"The item must fit:
+- Category: ${category}
+- Sub-Type: ${humanReadableSubtype}
+- Theme / Genre: ${theme}
+
+Make the design, materials, lore, and mechanical effects all feel appropriate for that theme and sub-type."
+
+Use the same SRD-safe guidance you already have.
+
+-------------------------------------------------------------
+STEP 6 – Test combinations
+-------------------------------------------------------------
+Test manually:
+
+- Fantasy + Weapon → see swords/bows/etc.
+- Cyberpunk + Weapon → smartguns/monoblades/etc.
+- Space Opera + Armor → power armor / void suits.
+- Robots & AI + Other → drones, hacking tools, data keys.
+- Any / Generic → standard, generic subtype list.
+
+Verify:
+- UI behaves on mobile.
+- Theme still influences text generation as before.
+- Other generators are unaffected.

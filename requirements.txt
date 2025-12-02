@@ -1,0 +1,24 @@
+# Build timestamp: 2025-11-21 03:41 UTC
+# Removed ML dependencies (rembg[gpu], scikit-image, opencv-python-headless)
+# Using OpenAI Image Edit API only - no local image processing libraries needed
+
+fastapi==0.115.0
+uvicorn==0.30.6
+pydantic==2.9.2
+SQLAlchemy==2.0.36
+alembic==1.13.1
+python-multipart==0.0.9
+Pillow==10.4.0
+reportlab==4.2.5
+requests==2.32.3
+psycopg2-binary==2.9.9
+openai==2.8.0
+pillow-heif==0.22.0
+numpy>=1.24.0
+replit-object-storage==1.0.2
+stripe>=7.0.0
+bcrypt>=4.0.0
+python-jose[cryptography]>=3.3.0
+passlib[bcrypt]>=1.7.0
+pydantic-settings>=2.2.0
+email-validator

@@ -1,0 +1,299 @@
+You are Replit AI working on my TTRPG helper site GameMasters.Guru (GMG).
+
+GOAL:
+Implement a **full UI theme overhaul** including:
+- Global design system (colors, typography, spacing)
+- Responsive layout for desktop/tablet/mobile
+- Light mode + Dark mode
+- Theme switcher
+- Unified styling for all pages: Landing Page, GM Screen, Campaign Manager, Generators, World Seeds
+- Optional fantasy/cyberpunk/accent styles using CSS variables (foundation for future aesthetic themes)
+
+This is a DESIGN/UX phase — engine logic must remain unchanged.
+
+======================================================================
+STEP 1 — CREATE GLOBAL THEME SYSTEM
+======================================================================
+
+Create folder:
+`src/theme/`
+
+Add:
+1. `variables.css` — CSS custom properties for the entire app:
+   - Colors (primary, secondary, background, surface, border)
+   - Typography (font-family, font-size-scale)
+   - Spacing (unit scale)
+   - Shadows, radius, transitions
+
+Base design tokens:
+
+:root {
+  --color-bg: #fafafa;
+  --color-bg-alt: #ffffff;
+  --color-text: #222222;
+  --color-text-muted: #666666;
+  --color-primary: #3d7eff;
+  --color-primary-hover: #2e63cc;
+  --color-accent: #ffce3d;
+  --color-border: #dddddd;
+  --color-surface: #ffffff;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 16px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+
+  --transition-fast: 0.15s ease;
+  --transition-med: 0.3s ease;
+}
+
+2. Create a DARK THEME variant:
+
+[data-theme="dark"] {
+  --color-bg: #181818;
+  --color-bg-alt: #1f1f1f;
+  --color-text: #ededed;
+  --color-text-muted: #aaaaaa;
+  --color-primary: #4a8dff;
+  --color-primary-hover: #6da1ff;
+  --color-accent: #ffdf70;
+  --color-border: #333333;
+  --color-surface: #222222;
+}
+
+Ensure all app styles reference variables only (never hard-coded colors).
+
+======================================================================
+STEP 2 — THEME PROVIDER + SWITCHER
+======================================================================
+
+Create new component:
+`src/components/ThemeProvider.tsx`
+
+Responsibilities:
+- Read/write `preferredTheme` to localStorage
+- Add/remove `data-theme="dark"` on document.documentElement
+- Provide toggle function via React Context
+
+Example API:
+const { theme, toggleTheme } = useTheme();
+
+Create hook:
+`useTheme()`
+
+Store theme in localStorage key: `GMG_THEME`.
+
+Buttons for UI:
+- A small toggle in the top nav:
+  - 🌞 → switches to dark
+  - 🌙 → switches to light
+
+======================================================================
+STEP 3 — GLOBAL LAYOUT WRAP
+======================================================================
+
+In App.tsx:
+- Wrap the entire app with `<ThemeProvider>`
+- Import variables.css at the top-level
+- Ensure every page reflows with new color variables
+
+======================================================================
+STEP 4 — RESPONSIVE GRID / LAYOUT SYSTEM
+======================================================================
+
+Create:
+`src/layout/Grid.css`
+
+Define simple responsive classes:
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--space-4);
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-4);
+}
+
+@media (max-width: 900px) {
+  .grid-2, .grid-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+Use these classes throughout the app.
+
+======================================================================
+STEP 5 — RESTYLE ALL PAGES & COMPONENTS
+======================================================================
+
+GO THROUGH EACH UI-facing component and apply unified styling:
+
+1. **LandingPage**
+   - Large centered hero title
+   - 3 large action buttons (Start New Game, GM Screen, Campaigns)
+   - Modern card UI for features list
+   - Consistent spacing and theme colors
+
+2. **GM Screen (/session)**
+   - Three-column responsive layout:
+     - Pinned (left)
+     - Detail + Quick Actions (center)
+     - Session Log (right)
+   - On mobile/tablet:
+     - Collapse to vertical stacked layout
+   - Clean borders, shadows, spacing, consistent fonts
+
+3. **Campaign Manager**
+   - Campaign cards with:
+     - Name
+     - System
+     - World Seed
+     - Button row (Edit, Activate, Delete)
+   - Use grid layout
+
+4. **World Seed Manager**
+   - Card/grid layout
+   - Add world seed buttons styled consistently
+
+5. **Generators**
+   - Clean form layout
+   - Sections: System, Theme, Tag Packs, Generate button
+   - Use surface backgrounds with radius + subtle shadow
+
+6. **Modals (if any)**
+   - Centered
+   - Rounded corners
+   - Dark/light aware
+
+======================================================================
+STEP 6 — STANDARDIZE BUTTONS, INPUTS, CARDS
+======================================================================
+
+Create reusable components:
+
+src/components/ui/Button.tsx
+src/components/ui/Card.tsx
+src/components/ui/Input.tsx
+src/components/ui/Section.tsx
+
+All should:
+- Use CSS variables for colors
+- Have hover states
+- Use border radius tokens
+- Support light/dark mode automatically
+
+Example Button props:
+<Button variant="primary" size="lg" onClick={...} />
+
+Primary button:
+- Background: var(--color-primary)
+- Text: white
+- Hover: var(--color-primary-hover)
+
+Secondary button:
+- Background: var(--color-surface)
+- Border: var(--color-border)
+- Text: var(--color-text-muted)
+- Hover: subtle background
+
+======================================================================
+STEP 7 — POLISH NAVIGATION
+======================================================================
+
+Create a global Navbar with:
+- GMG Logo or name
+- Links: Home, GM Screen, Campaigns, Worlds, Help
+- Light/Dark toggle on right
+- Sticky top
+
+Use CSS variables to theme it.
+
+======================================================================
+STEP 8 — APPLY TYPOGRAPHY HIERARCHY
+======================================================================
+
+Define classes in variables.css:
+
+.h1 { font-size: 2.0rem; font-weight: 600; }
+.h2 { font-size: 1.6rem; font-weight: 600; }
+.h3 { font-size: 1.3rem; font-weight: 500; }
+.text-muted { color: var(--color-text-muted); }
+
+Use consistently across app.
+
+======================================================================
+STEP 9 — MOBILE FIRST IMPROVEMENTS
+======================================================================
+
+Ensure:
+- On mobile, GM Screen collapses into tabs:
+  - Tab 1: Quick Actions
+  - Tab 2: Pinned Items
+  - Tab 3: Detail
+  - Tab 4: Session Log
+
+Add simple tab selector with theme-compliant styling.
+
+======================================================================
+STEP 10 — ANIMATION & FEEDBACK
+======================================================================
+
+Add small but effective animations:
+
+- Button hover transitions: var(--transition-fast)
+- Collapse/expand animations for pinned items
+- Fade-in for detail panel content
+- Subtle shadow on card hover
+
+Keep animations light and snappy.
+
+======================================================================
+STEP 11 — TEST & VALIDATE
+======================================================================
+
+Test on:
+- Desktop (>1200px)
+- Tablet (600–900px)
+- Mobile (<600px)
+
+Verify:
+- GM Screen remains usable on all devices
+- Navbar works
+- Dark/light mode toggles instantly
+- Colors remain readable in both modes
+- No component uses hard-coded colors
+
+======================================================================
+STEP 12 — OPTIONAL FUTURE EXTENSION (NOT NOW)
+======================================================================
+
+Design token themes:
+- “Fantasy”
+- “Cyberpunk”
+- “Celestial”
+- “Dungeon Black”
+- “Copper & Bone”
+
+Each simply overrides CSS variables via:
+[data-style="cyberpunk"] { ... }
+
+Skip implementation for now.
+
+======================================================================
+DONE.
+Apply the entire UI theme overhaul, unify styling, add responsive layout, and implement light/dark mode across GMG now.

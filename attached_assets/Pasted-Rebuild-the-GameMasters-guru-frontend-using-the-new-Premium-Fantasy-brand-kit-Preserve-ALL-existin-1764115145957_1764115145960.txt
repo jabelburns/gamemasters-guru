@@ -1,0 +1,98 @@
+Rebuild the GameMasters.guru frontend using the new Premium Fantasy brand kit. 
+Preserve ALL existing functionality, routes, and logic. 
+Only update UI, layout, colors, typography, and components to match the new brand system.
+
+==============================
+GAME MASTERS GURU — BRAND SYSTEM
+==============================
+
+LOGOS:
+- Header Logo: geometric d20 icon (black or white) + “GameMasters.guru” wordmark (Cinzel + Inter).
+- Favicon / App Icon: red d20 with centered “GMG” in white.
+- Do NOT use letters inside the main geometric d20 icon.
+
+COLORS:
+Background: #0E0F16 (obsidian)
+Card Background: #161823 (midnight)
+Card Border: #2A2D3A
+Text: #FFFFFF (rune white)
+Primary Accent: #6EF0D5 (arcane teal)
+Secondary Accent: #8C4BFF (mystic purple)
+Alert / Critical: #D93B3B (inferno red)
+Highlight Gold: #E9C46A
+
+TYPOGRAPHY:
+- Headings: Cinzel (fantasy serif)
+- UI / Body: Inter (sans)
+- Optional mono: JetBrains Mono for statblocks
+- Use Cinzel for H1/H2, Inter everywhere else.
+
+LAYOUT UPDATES:
+- Entire site must be mobile-first, responsive, and app-ready.
+- Header: left-aligned new logo, right-aligned hamburger on mobile.
+- Add a bottom tab bar on mobile with 4 tabs:
+  1) Home
+  2) Tools
+  3) Library
+  4) Settings
+- Desktop: bottom bar becomes sidebar or stays hidden depending on width.
+
+HERO SECTION:
+Replace existing hero with:
+- Large headline (Cinzel): “AI Toolbox for Game Masters”
+- Subheadline (Inter): Brief value statement
+- Two primary CTAs stacked on mobile
+- Faint oversized geometric d20 pattern behind hero (low opacity)
+
+COMPONENT REDESIGN:
+- Cards: #161823 bg, #2A2D3A border, subtle outer glow (teal/purple) on hover.
+- Buttons:
+  Primary: arcane teal bg (#6EF0D5), black text.
+  Secondary: outlined border (#2A2D3A), white text.
+  Ghost: transparent with hover glow.
+  Destructive: inferno red bg (#D93B3B), white text.
+- Inputs: dark slate bg, white text, teal focus ring.
+
+TOOLS PAGE:
+- Convert tool list into fantasy-themed cards with icons.
+- Each card should have: title, brief description, icon, and an “Open” button.
+- Keep all current tool functionality intact.
+
+CREATURE/OUTPUT PAGES:
+- Two-column layout that collapses to single column on mobile.
+- Add export buttons (copy, PNG, PDF) styled with new brand.
+- Use JetBrains Mono for statblocks or JSON-style areas.
+- Improve spacing, padding, typography hierarchy.
+
+GLOBAL STYLES:
+- Implement tailwind.config.js extensions:
+
+theme.extend.colors = {
+  obsidian: '#0E0F16',
+  midnight: '#161823',
+  steel: '#D9D9D9',
+  rune: '#FFFFFF',
+  arcane: '#6EF0D5',
+  mystic: '#8C4BFF',
+  inferno: '#D93B3B',
+  sigil: '#E9C46A'
+}
+theme.extend.fontFamily = {
+  display: ['Cinzel', 'serif'],
+  sans: ['Inter', 'sans-serif'],
+  mono: ['JetBrains Mono', 'monospace']
+}
+
+DO NOT CHANGE ANY BACKEND LOGIC.
+DO NOT REMOVE ANY EXISTING ROUTES, API CALLS, OR GENERATION LOGIC.
+
+Your task is purely visual + structural:
+- Upgrade UI components
+- Apply brand system
+- Improve layout
+- Ensure mobile-first behavior
+- Replace all old styling with new system
+- Preserve feature functionality
+
+Output the updated HTML, CSS, JS/TSX, and component files required to implement the redesign.
+Explain any new component files added.

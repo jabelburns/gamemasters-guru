@@ -1,0 +1,131 @@
+You are Replit AI working on my GameMasters.Guru project.
+
+ISSUE:
+In the new “Ready to Run a Session?” 3-step section on the homepage, clicking Step 2 (“Generate Session Kit”) currently shows a toast:
+“Please select or create a campaign first.”
+This breaks the promise of the quick flow. If a campaign is required, that choice must be part of the flow itself.
+
+GOAL:
+Update the quick prep flow so that:
+
+- Step 2 NEVER just errors.
+- If a campaign is already active, Generate works immediately.
+- If no campaign is active, Step 2 opens a “Choose or Create Campaign” modal as part of the flow, and then runs session prep once the user picks/creates.
+- The old toast should not appear in this path.
+
+Do NOT break existing behavior elsewhere (e.g., GM Screen still requires a campaign as it does now).
+
+======================================================================
+PART 1 — ADD A “CHOOSE OR CREATE CAMPAIGN” MODAL
+======================================================================
+
+Create a reusable modal component, e.g. QuickCampaignPickerModal, used ONLY by the home quick prep section.
+
+The modal should:
+
+- Title: “Choose a Campaign for This Session”
+- Body:
+  - A short line: “Your session kit needs a campaign to live in. Choose an existing one or create a quick one-shot campaign.”
+  - Section A: list of existing campaigns (most recent first):
+    - Each campaign: name, system/theme badge, last played date.
+    - Select via radio button or list click.
+  - Section B: “Create New Campaign” panel with:
+    - Text input for name (default to something like “One-Shot – {today’s date}”).
+    - Optional dropdown for system (if your campaigns support that; otherwise omit).
+- Footer buttons:
+  - Primary: “Start Session” (disabled until either existing or new campaign is selected/valid).
+  - Secondary: “Cancel”.
+
+When the user clicks “Start Session”:
+
+CASE 1 – Existing campaign selected:
+- Resolve the modal with an object like:
+  { type: "existing", campaignId: "..." }
+
+CASE 2 – New campaign:
+- Call your existing “create campaign” API/route (whatever the Campaigns page uses).
+- On success, resolve with:
+  { type: "new", campaignId: "..." }
+
+The modal should be promise-based or callback-based so the quick prep handler can await the result.
+
+======================================================================
+PART 2 — WIRE QUICK PREP STEP 2 TO USE THE MODAL
+======================================================================
+
+In the component that renders the “Ready to Run a Session?” section (where the three cards Pick Style / Generate Session Kit / Open GM Screen live):
+
+Locate the handler for the Step 2 “Generate” button. Right now it likely:
+
+- Calls the session prep function directly, which fails if there is no active campaign and triggers the toast.
+
+Replace that handler with logic:
+
+async function onQuickGenerateClick() {
+  const activeCampaignId = getActiveCampaignIdFromStateOrContext();
+
+  let campaignId = activeCampaignId;
+
+  if (!campaignId) {
+    // No active campaign: open the QuickCampaignPickerModal
+    const result = await openQuickCampaignPickerModal();
+    if (!result) {
+      // User canceled
+      return;
+    }
+    campaignId = result.campaignId;
+    // Set this as active campaign in your global/session state
+    setActiveCampaignId(campaignId);
+  }
+
+  // Now we ALWAYS have a campaignId
+  // Build or reuse the GeneratorContext as you already do (style/preset/theme from Step 1)
+  const context = buildQuickPrepGeneratorContext(campaignId);
+
+  // Call your session prep orchestrator (the same one used before)
+  await runSessionPrepWithContext(context);
+
+  // Optionally auto-navigate to GM Screen (or show a toast):
+  // e.g., navigateToGMScreen();
+}
+
+Key points:
+- If a campaign is already active, skip the modal and run prep as before.
+- If not, the modal appears, and once the user chooses/creates, you proceed.
+
+======================================================================
+PART 3 — REMOVE / BYPASS THE OLD TOAST IN THIS PATH
+======================================================================
+
+Wherever the “Please select or create a campaign first” toast is triggered (likely inside the session prep service when campaignId is missing):
+
+- Do NOT change its behavior globally. Other parts of the app can still use it as a safety check.
+- BUT in the quick prep handler, ensure that you NEVER call session prep with a missing campaignId.
+- That means: by the time you call runSessionPrep, campaignId must be defined. If not, treat that as a bug and handle it locally.
+
+Effectively, in the quick flow, the user should NEVER see this toast. They get a guided modal instead.
+
+======================================================================
+PART 4 — UX COPY TWEAKS
+======================================================================
+
+In the quick 3-step area, add one short line under the section title:
+
+“Your session kit will be saved into a campaign, so you can keep notes and reuse NPCs later.”
+
+On the Step 2 card description, clarify:
+
+“Auto-create NPCs, encounters, locations, and quests, linked to the campaign you choose.”
+
+======================================================================
+PART 5 — CONSTRAINTS
+======================================================================
+
+- Do NOT change the Campaigns page logic (list, create, edit) except to reuse its creation function.
+- Do NOT break the GM Screen’s expectation that a campaign must be active.
+- Only adjust:
+  - The quick prep Step 2 handler.
+  - Add the new QuickCampaignPickerModal.
+  - Small copy tweaks in the quick prep section.
+
+Implement ALL changes above so that the quick prep flow gracefully handles campaign selection/creation instead of throwing a bare error toast.

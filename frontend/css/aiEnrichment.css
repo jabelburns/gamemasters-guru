@@ -1,0 +1,425 @@
+/**
+ * AI Enrichment Styles
+ * Styles for AI-enhanced content display in GameMasters.guru
+ */
+
+/* ============================================================================
+   AI Details Container
+   ============================================================================ */
+
+.ai-details-container {
+  background: var(--color-surface, rgba(20, 30, 40, 0.6));
+  border: 1px solid var(--arcane, #14B8A6);
+  border-radius: 0.75rem;
+  padding: 1rem;
+  margin: 1rem 0;
+}
+
+.ai-details-container .ai-field {
+  margin-bottom: 0.75rem;
+  line-height: 1.5;
+}
+
+.ai-details-container .ai-field:last-child {
+  margin-bottom: 0;
+}
+
+.ai-details-container .ai-label {
+  font-weight: 600;
+  color: var(--arcane, #14B8A6);
+  margin-right: 0.5rem;
+}
+
+.ai-details-container .ai-secret {
+  background: rgba(139, 92, 246, 0.15);
+  border-left: 3px solid var(--mystic, #8B5CF6);
+  padding: 0.5rem 0.75rem;
+  border-radius: 0 0.5rem 0.5rem 0;
+  margin: 0.5rem 0;
+}
+
+.ai-details-container .ai-secret .ai-label {
+  color: var(--mystic, #8B5CF6);
+}
+
+.ai-details-container .ai-list {
+  margin: 0.5rem 0 0 1.5rem;
+  padding: 0;
+  list-style: disc;
+}
+
+.ai-details-container .ai-list li {
+  margin-bottom: 0.25rem;
+  color: var(--color-text, #E2E8F0);
+}
+
+/* ============================================================================
+   AI Section Headers (Collapsible)
+   ============================================================================ */
+
+.ai-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--arcane, #14B8A6);
+  color: var(--obsidian, #0D1117);
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  user-select: none;
+}
+
+.ai-section-header:hover {
+  background: color-mix(in srgb, var(--arcane, #14B8A6) 90%, white);
+}
+
+.ai-section-header .ai-section-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ai-section-header .ai-collapse-icon {
+  transition: transform 0.2s ease;
+}
+
+.ai-section-header.collapsed .ai-collapse-icon {
+  transform: rotate(-90deg);
+}
+
+.ai-section-content {
+  overflow: hidden;
+  transition: max-height 0.3s ease;
+}
+
+.ai-section-content.collapsed {
+  max-height: 0;
+  padding: 0;
+}
+
+/* ============================================================================
+   Refine Actions
+   ============================================================================ */
+
+.ai-refine-actions {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border, rgba(148, 163, 184, 0.2));
+}
+
+.ai-refine-label {
+  font-size: 0.875rem;
+  color: var(--steel, #9BA1A6);
+  margin-bottom: 0.5rem;
+}
+
+.ai-refine-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.ai-refine-btn {
+  background: rgba(139, 92, 246, 0.15);
+  border: 1px solid var(--mystic, #8B5CF6);
+  color: var(--mystic, #8B5CF6);
+  padding: 0.375rem 0.75rem;
+  border-radius: 0.5rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.ai-refine-btn:hover {
+  background: rgba(139, 92, 246, 0.3);
+  transform: translateY(-1px);
+}
+
+.ai-refine-btn:active {
+  transform: translateY(0);
+}
+
+.ai-refine-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* ============================================================================
+   Enrich Button
+   ============================================================================ */
+
+.ai-enrich-btn {
+  background: linear-gradient(135deg, var(--arcane, #14B8A6), var(--mystic, #8B5CF6));
+  border: none;
+  color: white;
+  padding: 0.5rem 1rem;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ai-enrich-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(20, 184, 166, 0.3);
+}
+
+.ai-enrich-btn:active {
+  transform: translateY(0);
+}
+
+.ai-enrich-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* ============================================================================
+   Enriching Indicator
+   ============================================================================ */
+
+.ai-enriching-indicator {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--arcane, #14B8A6);
+  font-size: 0.875rem;
+  padding: 0.5rem 0;
+}
+
+.ai-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--color-border, rgba(148, 163, 184, 0.3));
+  border-top-color: var(--arcane, #14B8A6);
+  border-radius: 50%;
+  animation: ai-spin 0.8s linear infinite;
+}
+
+@keyframes ai-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ============================================================================
+   Enriched Badge
+   ============================================================================ */
+
+.ai-enriched-badge {
+  background: linear-gradient(135deg, var(--arcane, #14B8A6), var(--mystic, #8B5CF6));
+  color: white;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.2rem 0.5rem;
+  border-radius: 0.25rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* ============================================================================
+   Error Indicator
+   ============================================================================ */
+
+.ai-error-indicator {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--color-warning, #F59E0B);
+  font-size: 0.875rem;
+  padding: 0.5rem 0.75rem;
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  border-radius: 0.5rem;
+  margin: 0.5rem 0;
+}
+
+.ai-error-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  background: var(--color-warning, #F59E0B);
+  color: white;
+  border-radius: 50%;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.ai-error-text {
+  flex: 1;
+  color: var(--color-text-secondary, #9BA1A6);
+}
+
+.ai-retry-btn {
+  background: transparent;
+  border: 1px solid var(--arcane, #14B8A6);
+  color: var(--arcane, #14B8A6);
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.25rem;
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.ai-retry-btn:hover {
+  background: rgba(20, 184, 166, 0.15);
+}
+
+/* ============================================================================
+   AI Settings Panel
+   ============================================================================ */
+
+.ai-settings-panel {
+  background: var(--color-surface, rgba(20, 30, 40, 0.6));
+  border: 1px solid var(--color-border, rgba(148, 163, 184, 0.2));
+  border-radius: 0.75rem;
+  padding: 1rem;
+  margin: 1rem 0;
+}
+
+.ai-settings-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  color: var(--color-text, #E2E8F0);
+  margin-bottom: 1rem;
+}
+
+.ai-settings-title::before {
+  content: '🤖';
+}
+
+.ai-setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--color-border, rgba(148, 163, 184, 0.1));
+}
+
+.ai-setting-row:last-child {
+  border-bottom: none;
+}
+
+.ai-setting-label {
+  color: var(--color-text, #E2E8F0);
+  font-size: 0.875rem;
+}
+
+.ai-setting-description {
+  color: var(--steel, #9BA1A6);
+  font-size: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+.ai-toggle {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  background: var(--color-border, rgba(148, 163, 184, 0.3));
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.ai-toggle.active {
+  background: var(--arcane, #14B8A6);
+}
+
+.ai-toggle::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  background: white;
+  border-radius: 50%;
+  transition: transform 0.2s ease;
+}
+
+.ai-toggle.active::after {
+  transform: translateX(20px);
+}
+
+/* ============================================================================
+   Entry Detail Pane AI Integration
+   ============================================================================ */
+
+.entry-detail-ai-section {
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--color-border, rgba(148, 163, 184, 0.2));
+  padding-top: 1rem;
+}
+
+.entry-detail-ai-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.entry-detail-ai-title {
+  font-weight: 600;
+  color: var(--arcane, #14B8A6);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.entry-detail-ai-title::before {
+  content: '✨';
+}
+
+/* ============================================================================
+   Responsive Adjustments
+   ============================================================================ */
+
+@media (max-width: 768px) {
+  .ai-refine-buttons {
+    flex-direction: column;
+  }
+  
+  .ai-refine-btn {
+    width: 100%;
+    text-align: center;
+  }
+  
+  .ai-setting-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+}
+
+/* ============================================================================
+   Light Mode Overrides
+   ============================================================================ */
+
+[data-theme="light"] .ai-details-container {
+  background: rgba(255, 255, 255, 0.8);
+}
+
+[data-theme="light"] .ai-details-container .ai-list li {
+  color: var(--color-text, #1F2937);
+}
+
+[data-theme="light"] .ai-section-header {
+  color: white;
+}
+
+[data-theme="light"] .ai-secret {
+  background: rgba(139, 92, 246, 0.1);
+}
+
+[data-theme="light"] .ai-settings-panel {
+  background: rgba(255, 255, 255, 0.8);
+}

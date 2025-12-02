@@ -1,0 +1,289 @@
+You are Replit AI working on the GameMasters.guru project at:
+https://snap-beast-kit-jabelburns.replit.app
+
+GOAL:
+Reorganize the FRONTEND ONLY so the site feels clear and navigable to a first-time visitor, without changing any backend logic or removing any existing tools.
+
+Specifically:
+1) Clean up and simplify the top navigation.
+2) Group the many tools into clear “buckets” (categories) instead of one long flat list.
+3) Add a “New here? Start here” rail under the hero.
+4) Fix the pricing/messaging mismatch about “seven generators.”
+5) Keep ALL existing tools and functionality intact.
+
+DO NOT:
+- Change API endpoints or backend routes.
+- Alter generator logic, prompts, or models.
+- Add paywalls, auth, or billing.
+- Remove any tools.
+
+=====================================================================
+STEP 1 – Normalize & simplify the top navigation
+=====================================================================
+1. Find the current top area where you list:
+   - “Create ▼ Creatures Items Dungeons Loot Quests Puzzles Chaos Button NPC Web Encounter Pack Town/Hub Adventure Template d100 Faction Magic Shop Dungeon Room …”
+   - “Library ▼ My Creatures My Items My Dungeons My Loot My Quests My Puzzles …”
+   - Or any similar duplicated text lists at the top.
+
+2. Replace this with a cleaner top navigation bar that includes something like:
+   - **Home** (scrolls to top / hero)
+   - **Tools** (scrolls to the grouped/bucketed tools section described below)
+   - **Library** (scrolls to “Your Library” section)
+   - **Run the Game** (scrolls to Encounter Runner / live tools section, if present)
+   - **System & Legal** (scrolls to System & Legal section)
+
+3. Remove or refactor any redundant “Create ▼ / Library ▼” text blocks that just duplicate the tool list. Users should reach tools primarily via:
+   - The **Tools** section (with buckets)
+   - The “New here? Start here” rail
+   - The Library link for saved content
+
+4. Ensure all nav links:
+   - Use valid `href="#section-id"` anchors pointing to existing IDs.
+   - Use existing smooth scroll behavior if present (or add simple smooth scroll logic).
+   - Do NOT throw JS errors if a section is missing (guard for null).
+
+=====================================================================
+STEP 2 – Add a “New here? Start here” rail under the hero
+=====================================================================
+1. Locate the main hero section where you describe:
+   - “AI Toolbox for Game Masters”
+   - “Turn photos into creatures, auto-build dungeons, generate loot, quests, and puzzles…” etc.
+
+2. Directly beneath this hero text, add a clear “New here?” rail, for example:
+
+   - Heading: `New here? Start with this 3-step quick prep`
+   - Three buttons in a row (stacked on mobile):
+
+     a) “1. Create a Creature”
+        - Scrolls to the Creature/NPC tool section (in the Creatures & NPCs bucket).
+
+     b) “2. Build a Dungeon Around It”
+        - Scrolls to the Dungeon tool section (in the Adventures & Encounters bucket).
+
+     c) “3. Add a Quest Hook”
+        - Scrolls to the Quest/Adventure Seed tool section (in the Adventures & Encounters bucket).
+
+3. Make sure these buttons:
+   - Use existing section IDs (e.g. `#creature-tool`, `#dungeon-tool`, `#quest-tool` or whatever IDs the tool sections actually use).
+   - Are visually distinct buttons so a new user sees them as the main “onboarding path.”
+
+=====================================================================
+STEP 3 – Group tools into buckets on the homepage
+=====================================================================
+You already have 20+ tools. Instead of listing them as one long flat list, group them into **six main buckets**. Under a single “Tools” or “Prep Tools” area, create these sections:
+
+BUCKET A – WORLD & SETTING
+BUCKET B – CREATURES & NPCs
+BUCKET C – ADVENTURES & ENCOUNTERS
+BUCKET D – ITEMS & GEAR
+BUCKET E – SHOPS & ESTABLISHMENTS
+BUCKET F – GAME MANAGEMENT
+
+You are ONLY reorganizing UI and scroll targets here, not changing backend logic.
+
+---------------------------------------------
+Bucket A: WORLD & SETTING
+---------------------------------------------
+Create a section like:
+
+<section id="world-setting-tools">
+  <h2>World & Setting</h2>
+  <p>Tools that shape the broader world: regions, factions, timelines, and key locations.</p>
+  <!-- Tool cards go here -->
+</section>
+
+Place here tools such as (use the actual tool IDs and names from the site):
+
+- Town / Settlement / Hub Generator
+- Faction Generator
+- Calendar / Timeline Generator (when present)
+- Dungeon Room / Location Builder
+- World-flavor d100 Tables (if you choose to treat them as world flavor – otherwise put d100 in Adventures; pick ONE primary bucket, no duplicates)
+- Any region/world-level map sketch tool (if it’s more about regions than battle maps)
+
+Magic Shop, taverns, blacksmiths, etc. belong in the “Shops & Establishments” bucket (see below), even though they also flavor the world.
+
+---------------------------------------------
+Bucket B: CREATURES & NPCs
+---------------------------------------------
+<section id="creature-npc-tools">
+  <h2>Creatures & NPCs</h2>
+  <p>Create monsters, companions, bosses, and complex social webs.</p>
+</section>
+
+Place here:
+
+- Creature / NPC Designer
+- Photo → Companion / Creature Generator
+- Boss Creator
+- NPC Relationship Web
+- Creature Template Expander
+
+Any other character/creature/NPC tools should live here.
+
+---------------------------------------------
+Bucket C: ADVENTURES & ENCOUNTERS
+---------------------------------------------
+<section id="adventure-encounter-tools">
+  <h2>Adventures & Encounters</h2>
+  <p>Build dungeons, encounters, quests, and random events.</p>
+</section>
+
+Place here:
+
+- Dungeon Generator
+- Encounter Pack / Encounter Builder
+- Quest / Full Adventure Seed Generator
+- Puzzle Generator
+- Chaos Button (random twists / prompts)
+- Map Sketch / Adventure Map Generator (if used for actual adventures)
+- d100 Tables (IF you decide they’re more about encounter/event flavor than world flavor; don’t duplicate – pick either this bucket OR World & Setting)
+
+---------------------------------------------
+Bucket D: ITEMS & GEAR
+---------------------------------------------
+<section id="item-gear-tools">
+  <h2>Items & Gear</h2>
+  <p>Generate equipment, treasure, and rewards.</p>
+</section>
+
+Place here:
+
+- Item Generator (with category/subtype + theme system)
+- Loot / Treasure Generator
+- Any dedicated “magic item” or “artifact” generators
+- (Optional) a small “See also: Magic Shop (in Shops & Establishments)” link, but Magic Shop’s primary home is the Shops bucket.
+
+---------------------------------------------
+Bucket E: SHOPS & ESTABLISHMENTS
+---------------------------------------------
+This is the new bucket specifically for location-based businesses and social hubs.
+
+<section id="shops-establishments-tools">
+  <h2>Shops & Establishments</h2>
+  <p>Generate in-world businesses and hangouts: shops, inns, cafés, and more.</p>
+</section>
+
+Place here:
+
+- Magic Shop Generator
+- Tavern / Inn / Bar / Café / Cantina Generator
+- Blacksmith / Armory Generator
+- Apothecary / Alchemist / Medical Shop Generator
+- Bookstore / Library / Archive Generator
+- Stables / Vehicle Depot / Transport Hub Generator
+- Shipwright / Dockyard / Spaceport Bay Generator
+- Any future shop/establishment-type generators
+
+These are **buildings + businesses**, not generic items.
+
+---------------------------------------------
+Bucket F: GAME MANAGEMENT
+---------------------------------------------
+<section id="game-management-tools">
+  <h2>Game Management</h2>
+  <p>Tools you use during live sessions to track what’s happening.</p>
+</section>
+
+Place here:
+
+- Encounter Runner / Session Tracker (HP, statuses, conditions, initiative)
+- Any future “at-the-table” tools (timers, turn trackers, etc.)
+
+These are **for running the game live**, not prepping.
+
+---------------------------------------------
+Bucket implementation details
+---------------------------------------------
+For each bucket section:
+
+- Render tools as small, consistent “cards” or list items:
+  - Tool name
+  - One-line description of what it does
+  - A button like “Open [Tool]” that either:
+    - Scrolls to the full existing tool section, OR
+    - Opens/activates the tool inline if your UI is already modular.
+
+- DO NOT delete the existing full tool sections. You may:
+  - Move them logically inside or below their bucket section, OR
+  - Keep them further down the page and have the bucket card’s button scroll to them.
+
+Make sure IDs used in JS (`document.getElementById`) are updated if sections move, so nothing breaks.
+
+=====================================================================
+STEP 4 – Clean up the “Generator Tools” and “Library” sections
+=====================================================================
+1. “Generator Tools” / “Prep Tools”:
+   - If you currently have a header like “Generator Tools” and a long flat list of tool sections:
+     - Keep a single top-level heading like “Tools for Game Masters” or “Prep Tools.”
+     - Under it, show the six buckets described above rather than a massive ungrouped list.
+
+2. “Your Library”:
+   - Keep the messaging: “Your Library – Access all your generated content in one place.”
+   - Convert the long vertical stack of “My Creatures / My Items / My Dungeons / My Loot / My Quests / My Puzzles / …” into a **tabbed or sidebar layout**:
+     - Tabs: Creatures | Items | Dungeons | Quests | Puzzles | Towns | Factions | Shops | Bosses | etc.
+   - Clicking a tab should show only that library’s list/table.
+   - Reuse existing “My X” HTML/JS: just hide/show sections instead of stacking everything.
+
+3. Ensure the top **Library** link in the navbar scrolls to this unified tabbed Library section.
+
+=====================================================================
+STEP 5 – Fix the “seven generators” pricing text
+=====================================================================
+1. Find the pricing or support area text that says something like:
+   - “Unlimited use of all seven generators…”
+
+2. Replace that line with something accurate and robust, e.g.:
+   - “Unlimited use of all generators while in beta.”
+   OR
+   - “Unlimited use of 20+ GM tools while in beta.”
+
+3. If the site is currently entirely free:
+   - Optionally add a short line near the hero or pricing:
+     - “Currently free while in beta – all tools unlocked.”
+   - Do NOT add any payment logic; this is just copy.
+
+=====================================================================
+STEP 6 – Sanity check links & IDs after regrouping
+=====================================================================
+After implementing buckets and nav changes:
+
+1. Verify that:
+   - All navbar links (Home, Tools, Library, Run the Game, System & Legal) scroll to valid sections.
+   - “New here? Start here” buttons scroll to valid tool sections.
+   - Each tool card’s “Open [Tool]” button works and points to the correct section.
+
+2. Ensure:
+   - No duplicate IDs exist.
+   - No `document.getElementById(...)` calls fail due to missing IDs.
+   - Console has no JS errors when clicking through nav and all tools.
+
+3. Confirm:
+   - All generator functionality (forms, buttons, fetch calls, PDF/image generation, Save to Campaign, etc.) still works exactly as before.
+
+=====================================================================
+STEP 7 – Style lightly, don’t redesign everything
+=====================================================================
+- Apply only minimal CSS tweaks needed to:
+  - Make each bucket visually distinct (headings, spacing, optional cards).
+  - Keep layouts mobile-friendly (cards stack, buckets remain readable).
+- Do NOT drastically change colors, fonts, or overall branding.
+- Focus on clarity and grouping, not a full visual overhaul.
+
+=====================================================================
+SUMMARY
+=====================================================================
+Implement:
+- A simplified, intentional top nav (Home, Tools, Library, Run the Game, System & Legal).
+- A “New here? Start here” 3-step rail under the hero.
+- Six clear buckets for tools:
+  - World & Setting
+  - Creatures & NPCs
+  - Adventures & Encounters
+  - Items & Gear
+  - Shops & Establishments
+  - Game Management
+- A more organized Library section (tabs or sidebar, not a giant vertical stack).
+- Corrected pricing text that no longer references “seven generators.”
+
+Do all of this without touching backend logic or deleting any tools.
